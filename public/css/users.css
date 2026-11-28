@@ -1722,6 +1722,12 @@ body.reduced-motion *::after {
 }
 
 .office-case-sms-toggle .toggle-copy {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: baseline;
+    flex-direction: row;
+    flex-wrap: wrap;
+    column-gap: 8px;
     min-width: 0;
 }
 

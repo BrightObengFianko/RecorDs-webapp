@@ -263,6 +263,13 @@ body.settings-page::before {
     margin-left: auto;
 }
 
+.office-sms-settings-panel .office-case-sms-toggle .toggle-copy {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 8px;
+}
+
 @media (max-width: 700px) {
     .office-sms-settings-panel .settings-form-grid {
         grid-template-columns: 1fr;
