@@ -264,6 +264,7 @@ async function getOfficeSmsSettings(officeId) {
     const result = await pool.query(
         `SELECT c.provider, c.sender_id, c.status, c.last_tested_at, c.last_error_code,
                 c.last_error_message, c.last_balance, c.updated_at,
+                COALESCE(c.case_received_sms_enabled, TRUE) AS case_received_sms_enabled,
                 (c.api_key_encrypted IS NOT NULL) AS api_key_configured
          FROM office_sms_configurations c
          WHERE c.office_id = $1
@@ -280,8 +281,23 @@ async function getOfficeSmsSettings(officeId) {
         last_error_message: null,
         last_balance: null,
         updated_at: null,
-        api_key_configured: false
+        api_key_configured: false,
+        case_received_sms_enabled: true
     };
+}
+
+async function setCaseReceivedSmsEnabled(officeId, enabled) {
+    const result = await pool.query(
+        `INSERT INTO office_sms_configurations
+             (office_id, provider, status, case_received_sms_enabled, updated_at)
+         VALUES ($1, 'ARKESEL', 'NOT_CONFIGURED', $2, CURRENT_TIMESTAMP)
+         ON CONFLICT (office_id) DO UPDATE SET
+             case_received_sms_enabled = EXCLUDED.case_received_sms_enabled,
+             updated_at = CURRENT_TIMESTAMP
+         RETURNING case_received_sms_enabled`,
+        [officeId, Boolean(enabled)]
+    );
+    return result.rows[0]?.case_received_sms_enabled !== false;
 }
 
 async function upsertOfficeSmsConfig({ officeId, apiKey, senderId }) {
@@ -408,6 +424,7 @@ module.exports = {
     getOfficeSmsConfig,
     getOfficeSmsSettings,
     sendOfficeSms,
+    setCaseReceivedSmsEnabled,
     testOfficeSmsConfig,
     upsertOfficeSmsConfig,
     validateOfficeWebhookUrl

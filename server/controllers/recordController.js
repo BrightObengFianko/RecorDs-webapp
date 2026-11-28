@@ -31,6 +31,10 @@ const {
     resolveRecordNotifications,
     refreshPendingApprovalNotifications
 } = require("../utils/notifications");
+const {
+    sendCaseReceivedSms,
+    listCaseReceivedSms
+} = require("../utils/caseReceivedSms");
 function normalizeRole(role) {
     return String(role || "")
         .trim()
@@ -1149,6 +1153,12 @@ const createRecord = async (req, res) => {
             console.error("CREATE RECORD POST-SAVE SIDE EFFECT ERROR:", sideEffectError.message);
         }
 
+        // The case is already committed. SMS delivery must never turn a
+        // successful case creation into a failed request.
+        void sendCaseReceivedSms(createdRecord).catch(error => {
+            console.error("CASE RECEIVED SMS ERROR:", error.message);
+        });
+
         return res.status(201).json({
             success: true,
             message: "Record created successfully.",
@@ -1191,6 +1201,57 @@ const createRecord = async (req, res) => {
             success: false,
             message: "Unable to create record."
         });
+    }
+};
+
+const getCaseReceivedSmsNotifications = async (req, res) => {
+    try {
+        const rows = await listCaseReceivedSms({
+            user: req.user,
+            status: req.query?.status,
+            officeId: req.query?.office_id,
+            limit: req.query?.limit,
+            offset: req.query?.offset
+        });
+        return res.json({ success: true, notifications: rows });
+    } catch (error) {
+        console.error("LIST CASE RECEIVED SMS ERROR:", error.message);
+        return res.status(500).json({ success: false, message: "Unable to load case received SMS notifications." });
+    }
+};
+
+const retryCaseReceivedSms = async (req, res) => {
+    try {
+        const notificationId = Number.parseInt(String(req.params.id), 10);
+        if (!Number.isInteger(notificationId)) {
+            return res.status(400).json({ success: false, message: "Invalid notification ID." });
+        }
+
+        const values = [notificationId];
+        const officeClause = isSystemSuperAdmin(req.user)
+            ? ""
+            : "AND n.office_id = $2";
+        if (!isSystemSuperAdmin(req.user)) values.push(req.user?.office_id || null);
+        const result = await pool.query(
+            `SELECT n.id AS notification_id, n.status AS notification_status,
+                    r.id, r.name, r.phone_number, r.office_id, r.status
+             FROM case_sms_notifications n
+             JOIN records r ON r.id = n.record_id
+             WHERE n.id = $1 ${officeClause}
+             LIMIT 1`,
+            values
+        );
+        const row = result.rows[0];
+        if (!row) return res.status(404).json({ success: false, message: "Case received notification not found." });
+        if (row.notification_status === "SENT") {
+            return res.status(409).json({ success: false, message: "The case received SMS has already been sent." });
+        }
+
+        const delivery = await sendCaseReceivedSms(row, { force: true });
+        return res.json({ success: delivery.status !== "FAILED", notification: delivery });
+    } catch (error) {
+        console.error("RETRY CASE RECEIVED SMS ERROR:", error.message);
+        return res.status(500).json({ success: false, message: "Unable to retry the case received SMS." });
     }
 };
 
@@ -4091,5 +4152,7 @@ module.exports = {
     approveRecord,
     approveProcessingRecord,
     deleteRecord,
-    sendSms
+    sendSms,
+    getCaseReceivedSmsNotifications,
+    retryCaseReceivedSms
 };

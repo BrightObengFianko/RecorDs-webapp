@@ -97,6 +97,7 @@ const officeSmsSettingsSection = document.getElementById("officeSmsSettingsSecti
 const officeSmsApiKeyInput = document.getElementById("officeSmsApiKey");
 const officeSmsSenderIdInput = document.getElementById("officeSmsSenderId");
 const officeSmsSettingsStatus = document.getElementById("officeSmsSettingsStatus");
+const caseReceivedSmsEnabled = document.getElementById("caseReceivedSmsEnabled");
 const saveOfficeSmsSettingsButton = document.getElementById("saveOfficeSmsSettings");
 const testOfficeSmsSettingsButton = document.getElementById("testOfficeSmsSettings");
 const disconnectOfficeSmsSettingsButton = document.getElementById("disconnectOfficeSmsSettings");
@@ -627,6 +628,7 @@ async function loadOfficeSmsSettings() {
         const configuration = data?.configuration || {};
         officeSmsSettingsStatus.textContent = `Status: ${String(configuration.status || "NOT_CONFIGURED").replace(/_/g, " ")}${configuration.last_tested_at ? ` | Last tested: ${formatSessionDate(configuration.last_tested_at)}` : ""}`;
         officeSmsSenderIdInput.value = configuration.sender_id || "";
+        if (caseReceivedSmsEnabled) caseReceivedSmsEnabled.checked = configuration.case_received_sms_enabled !== false;
     } catch (error) {
         officeSmsSettingsStatus.textContent = error.message || "Unable to load SMS settings.";
     }
@@ -635,7 +637,11 @@ async function loadOfficeSmsSettings() {
 async function saveOfficeSmsConfiguration() {
     const data = await sessionRequest("/api/sms/office-config", {
         method: "PUT",
-        body: JSON.stringify({ api_key: officeSmsApiKeyInput.value.trim(), sender_id: officeSmsSenderIdInput.value.trim() })
+        body: JSON.stringify({
+            api_key: officeSmsApiKeyInput.value.trim(),
+            sender_id: officeSmsSenderIdInput.value.trim(),
+            case_received_sms_enabled: caseReceivedSmsEnabled?.checked !== false
+        })
     });
     officeSmsApiKeyInput.value = "";
     officeSmsSettingsStatus.textContent = `Status: ${String(data?.configuration?.status || "PENDING_VERIFICATION").replace(/_/g, " ")}`;

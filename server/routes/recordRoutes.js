@@ -19,7 +19,9 @@ const {
     approveRecord,
     approveProcessingRecord,
     deleteRecord,
-    sendSms
+    sendSms,
+    getCaseReceivedSmsNotifications,
+    retryCaseReceivedSms
 } = require("../controllers/recordController");
 
 const authenticateToken =
@@ -97,6 +99,18 @@ router.get(
 router.get(
     "/sms-status",
     getSmsStatus
+);
+
+router.get(
+    "/sms-notifications/case-received",
+    requireRole("admin", "office_admin", "system_super_admin"),
+    getCaseReceivedSmsNotifications
+);
+
+router.post(
+    "/sms-notifications/case-received/:id/retry",
+    requireRole("admin", "office_admin", "system_super_admin"),
+    retryCaseReceivedSms
 );
 
 

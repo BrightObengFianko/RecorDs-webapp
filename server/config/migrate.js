@@ -960,6 +960,48 @@ async function ensureDatabaseSchema() {
 
     await pool.query(
         `
+            CREATE TABLE IF NOT EXISTS case_sms_notifications (
+                id BIGSERIAL PRIMARY KEY,
+                record_id INTEGER NOT NULL REFERENCES records(id)
+                    ON UPDATE CASCADE ON DELETE CASCADE,
+                office_id INTEGER NOT NULL REFERENCES offices(id)
+                    ON UPDATE CASCADE ON DELETE CASCADE,
+                notification_type VARCHAR(60) NOT NULL,
+                customer_name VARCHAR(150) NOT NULL,
+                phone_number VARCHAR(30) NOT NULL,
+                message TEXT NOT NULL,
+                status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
+                attempts INTEGER NOT NULL DEFAULT 0,
+                sent_at TIMESTAMP,
+                last_attempt_at TIMESTAMP,
+                error_message TEXT,
+                created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                CONSTRAINT case_sms_notifications_status_check
+                    CHECK (status IN ('PENDING', 'SENT', 'FAILED')),
+                CONSTRAINT case_sms_notifications_type_check
+                    CHECK (notification_type = 'CASE_RECEIVED'),
+                CONSTRAINT case_sms_notifications_unique_type
+                    UNIQUE (record_id, notification_type)
+            )
+        `
+    );
+
+    await pool.query(
+        `
+            ALTER TABLE office_sms_configurations
+            ADD COLUMN IF NOT EXISTS case_received_sms_enabled BOOLEAN NOT NULL DEFAULT TRUE
+        `
+    );
+    await pool.query(
+        `
+            CREATE INDEX IF NOT EXISTS idx_case_sms_notifications_office_status
+            ON case_sms_notifications (office_id, status, created_at DESC)
+        `
+    );
+
+    await pool.query(
+        `
             ALTER TABLE notifications
                 ADD COLUMN IF NOT EXISTS grouping_key VARCHAR(200),
                 ADD COLUMN IF NOT EXISTS group_count INTEGER NOT NULL DEFAULT 1,

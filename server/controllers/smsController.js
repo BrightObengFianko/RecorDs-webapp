@@ -8,6 +8,7 @@ const {
     getOfficeSmsBalance,
     getOfficeSmsConfig,
     getOfficeSmsSettings,
+    setCaseReceivedSmsEnabled,
     testOfficeSmsConfig,
     upsertOfficeSmsConfig
 } = require("../utils/officeIntegration");
@@ -115,12 +116,19 @@ async function saveOfficeSmsSettings(req, res) {
     const officeId = requireOfficeScope(req, res);
     if (!officeId) return;
     try {
-        const configuration = await upsertOfficeSmsConfig({ officeId, apiKey: req.body?.api_key, senderId: req.body?.sender_id });
-        let savedConfiguration = configuration;
-        if (configuration.api_key_configured && configuration.sender_id) {
-            await testOfficeSmsConfig(officeId);
-            savedConfiguration = await getOfficeSmsSettings(officeId);
+        const apiKey = String(req.body?.api_key || "").trim();
+        const senderId = String(req.body?.sender_id || "").trim();
+        let savedConfiguration = await getOfficeSmsSettings(officeId);
+        if (apiKey || senderId) {
+            savedConfiguration = await upsertOfficeSmsConfig({ officeId, apiKey, senderId });
+            if (savedConfiguration.api_key_configured && savedConfiguration.sender_id) {
+                await testOfficeSmsConfig(officeId);
+            }
         }
+        if (req.body?.case_received_sms_enabled !== undefined) {
+            await setCaseReceivedSmsEnabled(officeId, req.body.case_received_sms_enabled === true);
+        }
+        savedConfiguration = await getOfficeSmsSettings(officeId);
         await recordActivity({ request: req, userId: req.user?.id, name: req.user?.name, email: req.user?.email, role: req.user?.role, activityType: ACTIVITY_TYPES.SETTINGS_CHANGED, officeId, details: "Office Arkesel SMS configuration saved. API key value was not recorded." });
         return res.json({ success: true, configuration: savedConfiguration });
     } catch (error) {
