@@ -535,7 +535,7 @@ function recordSelectSql() {
     return `
         SELECT
             r.*,
-            (SELECT n.sent_at
+            (SELECT n.sent_at AT TIME ZONE 'UTC'
              FROM case_sms_notifications n
              WHERE n.record_id = r.id
                AND n.notification_type = 'CASE_RECEIVED'
@@ -574,7 +574,7 @@ function recordSearchSelectSql() {
             r.created_by,
             r.created_at,
             r.updated_at,
-            (SELECT n.sent_at
+            (SELECT n.sent_at AT TIME ZONE 'UTC'
              FROM case_sms_notifications n
              WHERE n.record_id = r.id
                AND n.notification_type = 'CASE_RECEIVED'
