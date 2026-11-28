@@ -20,12 +20,13 @@ async function getN8NConfigStatus(officeId) {
     };
 }
 
-const sendToN8N = async (data, officeId) => {
+const sendToN8N = async (data, officeId, webhookOverride = null) => {
     const config = await getOfficeSmsConfig(officeId);
+    const overrideConfigured = Boolean(webhookOverride);
 
     // New offices send through their own encrypted Arkesel configuration.
     // The n8n path below remains available for existing legacy deployments.
-    if (config.provider === "ARKESEL") {
+    if (!overrideConfigured && config.provider === "ARKESEL") {
         const message = data.message || `Hello ${data.name || "customer"}, your case is ready. Please visit the office. Thank you.`;
         return sendOfficeSms({
             officeId,
@@ -36,10 +37,10 @@ const sendToN8N = async (data, officeId) => {
         });
     }
 
-    const webhookUrl = config.webhookUrl;
-    const webhookSecret = config.webhookSecret;
+    const webhookUrl = webhookOverride?.webhookUrl || config.webhookUrl;
+    const webhookSecret = webhookOverride?.webhookSecret || config.webhookSecret;
 
-    if (!config.configured) {
+    if (!(overrideConfigured ? webhookUrl && webhookSecret : config.configured)) {
         const error = new Error("SMS service is not configured for this office. Please contact the administrator.");
         error.code = "N8N_NOT_CONFIGURED";
         throw error;

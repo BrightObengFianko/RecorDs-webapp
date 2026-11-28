@@ -71,6 +71,8 @@ async function ensureDatabaseSchema() {
         ALTER TABLE offices
             ADD COLUMN IF NOT EXISTS n8n_webhook_url VARCHAR(500),
             ADD COLUMN IF NOT EXISTS n8n_webhook_secret TEXT,
+            ADD COLUMN IF NOT EXISTS case_received_webhook_url VARCHAR(500),
+            ADD COLUMN IF NOT EXISTS case_received_webhook_secret TEXT,
             ADD COLUMN IF NOT EXISTS n8n_timeout_ms INTEGER DEFAULT 10000,
             ADD COLUMN IF NOT EXISTS sms_sender_id VARCHAR(50)
     `);

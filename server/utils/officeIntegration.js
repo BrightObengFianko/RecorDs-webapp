@@ -194,7 +194,9 @@ async function assertSafeWebhookUrl(parsedUrl) {
 
 async function getOfficeSmsConfig(officeId) {
     const result = await pool.query(
-        `SELECT o.id, o.code, o.n8n_webhook_url, o.n8n_webhook_secret, o.n8n_timeout_ms, o.sms_sender_id,
+        `SELECT o.id, o.code, o.n8n_webhook_url, o.n8n_webhook_secret,
+                o.case_received_webhook_url, o.case_received_webhook_secret,
+                o.n8n_timeout_ms, o.sms_sender_id,
                 c.provider AS sms_provider, c.api_key_encrypted, c.sender_id AS arkesel_sender_id,
                 c.status AS sms_status, c.last_tested_at, c.last_error_code, c.last_error_message,
                 c.last_balance
@@ -224,6 +226,8 @@ async function getOfficeSmsConfig(officeId) {
 
     let webhookUrl = String(office.n8n_webhook_url || "").trim();
     let webhookSecret = decryptOfficeSecret(office.n8n_webhook_secret);
+    const caseReceivedWebhookUrl = String(office.case_received_webhook_url || "").trim();
+    const caseReceivedWebhookSecret = decryptOfficeSecret(office.case_received_webhook_secret);
     let source = "office";
 
     // Preserve the existing Kasoa deployment without allowing other offices
@@ -246,6 +250,8 @@ async function getOfficeSmsConfig(officeId) {
         apiKey: arkeselKeyConfigured ? apiKey : "",
         webhookUrl,
         webhookSecret,
+        caseReceivedWebhookUrl,
+        caseReceivedWebhookSecret,
         timeoutMs: Math.min(Math.max(Number.parseInt(office.n8n_timeout_ms || "10000", 10), 1000), 30000),
         senderId: arkeselConfigured
             ? arkeselSenderId

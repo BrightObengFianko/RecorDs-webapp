@@ -679,6 +679,8 @@
                     <div class="field"><label for="officeN8nWebhookUrl">SMS Webhook URL</label><input id="officeN8nWebhookUrl" type="url" maxlength="500" placeholder="https://..."></div>
                     <div class="field"><label for="officeN8nTimeout">SMS Timeout (ms)</label><input id="officeN8nTimeout" type="number" min="1000" max="30000" step="100" value="10000"></div>
                     <div class="field"><label for="officeN8nWebhookSecret">SMS Webhook Secret</label><input id="officeN8nWebhookSecret" type="password" maxlength="500"></div>
+                    <div class="field"><label for="officeCaseReceivedWebhookUrl">Case Received SMS Webhook URL</label><input id="officeCaseReceivedWebhookUrl" type="url" maxlength="500" placeholder="https://.../webhook/records-case-received"></div>
+                    <div class="field"><label for="officeCaseReceivedWebhookSecret">Case Received Webhook Secret</label><input id="officeCaseReceivedWebhookSecret" type="password" maxlength="500"></div>
                     <div class="field"><label for="officeArkeselApiKey">Arkesel API Key</label><input id="officeArkeselApiKey" type="password" maxlength="300" placeholder="Leave blank to keep the configured key"></div>
                     <div class="field"><label for="officeSmsSenderId">Arkesel Sender ID</label><input id="officeSmsSenderId" maxlength="50" placeholder="Required before testing SMS"></div>
                     <div class="field"><label>SMS Status</label><span id="officeSmsStatus" class="status-pill status-inactive">Not configured</span><div class="office-sms-actions"><button type="button" class="secondary-button" id="testOfficeSmsButton">Test Connection</button><button type="button" class="secondary-button" id="disconnectOfficeSmsButton">Disconnect</button></div></div>
@@ -850,7 +852,7 @@
     <script src="js/app-settings.js"></script>
     <script src="js/offline-records.js?v=secure-sync-2"></script>
     <script src="js/admin-notifications.js"></script>
-    <script src="js/users.js?v=office-data-actions-6"></script>
+    <script src="js/users.js?v=case-received-webhook-1"></script>
 </body>
 
 </html>

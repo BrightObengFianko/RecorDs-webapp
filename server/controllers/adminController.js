@@ -1535,7 +1535,8 @@ async function listOffices(req, res) {
         const result = await pool.query(`
             SELECT o.id, o.name, o.code, o.description, o.address, o.phone, o.email,
                    o.logo_url, o.primary_color, o.secondary_color, o.dashboard_title,
-                   o.n8n_webhook_url, o.n8n_timeout_ms, COALESCE(sc.sender_id, o.sms_sender_id) AS sms_sender_id,
+                   o.n8n_webhook_url, o.case_received_webhook_url, o.n8n_timeout_ms,
+                   COALESCE(sc.sender_id, o.sms_sender_id) AS sms_sender_id,
                    CASE
                        WHEN (sc.api_key_encrypted IS NOT NULL AND NULLIF(BTRIM(sc.sender_id), '') IS NOT NULL AND sc.status <> 'DISCONNECTED')
                             OR (o.n8n_webhook_url IS NOT NULL AND o.n8n_webhook_secret IS NOT NULL)
@@ -1546,6 +1547,7 @@ async function listOffices(req, res) {
                    sc.last_error_message AS sms_last_error_message,
                    o.staff_account_limit,
                    (o.n8n_webhook_url IS NOT NULL AND o.n8n_webhook_secret IS NOT NULL) AS n8n_configured,
+                   (o.case_received_webhook_url IS NOT NULL AND o.case_received_webhook_secret IS NOT NULL) AS case_received_webhook_configured,
                    o.status, o.created_at, o.updated_at,
                    (SELECT COUNT(*)::int FROM users u
                     WHERE u.office_id = o.id
@@ -1590,6 +1592,8 @@ async function createOffice(req, res) {
         }
         const webhookUrl = validateOfficeWebhookUrl(req.body?.n8n_webhook_url);
         const webhookSecret = encryptOfficeSecret(req.body?.n8n_webhook_secret);
+        const caseReceivedWebhookUrl = validateOfficeWebhookUrl(req.body?.case_received_webhook_url);
+        const caseReceivedWebhookSecret = encryptOfficeSecret(req.body?.case_received_webhook_secret);
         const timeoutMs = Number.parseInt(String(req.body?.n8n_timeout_ms || "10000"), 10);
         if (!Number.isInteger(timeoutMs) || timeoutMs < 1000 || timeoutMs > 30000) {
             return res.status(400).json({ success: false, message: "SMS timeout must be between 1000 and 30000 milliseconds." });
@@ -1599,16 +1603,17 @@ async function createOffice(req, res) {
             return res.status(400).json({ success: false, message: "Staff account limit must be a positive whole number." });
         }
         const result = await pool.query(
-            `INSERT INTO offices (name, code, description, address, phone, email, logo_url, primary_color, secondary_color, dashboard_title, n8n_webhook_url, n8n_webhook_secret, n8n_timeout_ms, sms_sender_id, staff_account_limit)
-             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
+            `INSERT INTO offices (name, code, description, address, phone, email, logo_url, primary_color, secondary_color, dashboard_title, n8n_webhook_url, n8n_webhook_secret, case_received_webhook_url, case_received_webhook_secret, n8n_timeout_ms, sms_sender_id, staff_account_limit)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
              RETURNING id, name, code, description, address, phone, email, logo_url,
                        primary_color, secondary_color, dashboard_title, n8n_webhook_url,
-                       n8n_timeout_ms, sms_sender_id, staff_account_limit, status,
+                       case_received_webhook_url, n8n_timeout_ms, sms_sender_id, staff_account_limit, status,
                        created_at, updated_at`,
             [name, code, req.body.description || null, req.body.address || null, req.body.phone || null,
                 req.body.email || null, req.body.logo_url || null, req.body.primary_color || null,
                 req.body.secondary_color || null, req.body.dashboard_title || name, webhookUrl,
-                webhookSecret, timeoutMs, String(req.body?.sms_sender_id || "").trim() || null, staffAccountLimit]
+                webhookSecret, caseReceivedWebhookUrl, caseReceivedWebhookSecret, timeoutMs,
+                String(req.body?.sms_sender_id || "").trim() || null, staffAccountLimit]
         );
         await logAdminActivity(req, ACTIVITY_TYPES.STAFF_QUOTA_CHANGED, {
             details: `Staff account limit configured for office ${result.rows[0].name}.`,
@@ -1651,6 +1656,14 @@ async function updateOffice(req, res) {
             values.push(encryptOfficeSecret(req.body.n8n_webhook_secret));
             updates.push(`n8n_webhook_secret = $${values.length}`);
         }
+        if (req.body?.case_received_webhook_url !== undefined) {
+            values.push(validateOfficeWebhookUrl(req.body.case_received_webhook_url));
+            updates.push(`case_received_webhook_url = $${values.length}`);
+        }
+        if (req.body?.case_received_webhook_secret) {
+            values.push(encryptOfficeSecret(req.body.case_received_webhook_secret));
+            updates.push(`case_received_webhook_secret = $${values.length}`);
+        }
         if (req.body?.n8n_timeout_ms !== undefined) {
             const timeoutMs = Number.parseInt(String(req.body.n8n_timeout_ms), 10);
             if (!Number.isInteger(timeoutMs) || timeoutMs < 1000 || timeoutMs > 30000) {
@@ -1679,7 +1692,7 @@ async function updateOffice(req, res) {
              WHERE id = $${values.length}
              RETURNING id, name, code, description, address, phone, email, logo_url,
                        primary_color, secondary_color, dashboard_title, n8n_webhook_url,
-                       n8n_timeout_ms, sms_sender_id, staff_account_limit, status,
+                       case_received_webhook_url, n8n_timeout_ms, sms_sender_id, staff_account_limit, status,
                        created_at, updated_at`,
             values
         );

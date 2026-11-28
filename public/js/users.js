@@ -71,6 +71,8 @@
     const officeDashboardTitleInput = document.getElementById("officeDashboardTitle");
     const officeN8nWebhookUrlInput = document.getElementById("officeN8nWebhookUrl");
     const officeN8nWebhookSecretInput = document.getElementById("officeN8nWebhookSecret");
+    const officeCaseReceivedWebhookUrlInput = document.getElementById("officeCaseReceivedWebhookUrl");
+    const officeCaseReceivedWebhookSecretInput = document.getElementById("officeCaseReceivedWebhookSecret");
     const officeN8nTimeoutInput = document.getElementById("officeN8nTimeout");
     const officeArkeselApiKeyInput = document.getElementById("officeArkeselApiKey");
     const officeSmsSenderIdInput = document.getElementById("officeSmsSenderId");
@@ -1231,6 +1233,8 @@
         officeDashboardTitleInput.value = office?.dashboard_title || office?.name || "";
         officeN8nWebhookUrlInput.value = office?.n8n_webhook_url || "";
         officeN8nWebhookSecretInput.value = "";
+        officeCaseReceivedWebhookUrlInput.value = office?.case_received_webhook_url || "";
+        officeCaseReceivedWebhookSecretInput.value = "";
         officeN8nTimeoutInput.value = office?.n8n_timeout_ms || 10000;
         officeSmsSenderIdInput.value = office?.sms_sender_id || "";
         if (officeArkeselApiKeyInput) officeArkeselApiKeyInput.value = "";
@@ -1328,6 +1332,8 @@
             dashboard_title: officeDashboardTitleInput.value.trim() || name,
             n8n_webhook_url: officeN8nWebhookUrlInput.value.trim() || null,
             ...(officeN8nWebhookSecretInput.value.trim() ? { n8n_webhook_secret: officeN8nWebhookSecretInput.value.trim() } : {}),
+            case_received_webhook_url: officeCaseReceivedWebhookUrlInput.value.trim() || null,
+            ...(officeCaseReceivedWebhookSecretInput.value.trim() ? { case_received_webhook_secret: officeCaseReceivedWebhookSecretInput.value.trim() } : {}),
             n8n_timeout_ms: Number.parseInt(officeN8nTimeoutInput.value || "10000", 10),
             sms_sender_id: officeSmsSenderIdInput.value.trim() || null,
             staff_account_limit: Number.parseInt(String(officeStaffAccountLimitInput.value || "").trim(), 10),

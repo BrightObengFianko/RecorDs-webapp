@@ -1,5 +1,6 @@
 const pool = require("../config/database");
 const { sendToN8N } = require("../services/n8nService");
+const { getOfficeSmsConfig } = require("./officeIntegration");
 
 const NOTIFICATION_TYPE = "CASE_RECEIVED";
 
@@ -74,6 +75,13 @@ async function sendCaseReceivedSms(record, { force = false } = {}) {
     );
 
     try {
+        const officeConfig = await getOfficeSmsConfig(record.office_id);
+        const dedicatedWebhook = officeConfig.caseReceivedWebhookUrl
+            ? {
+                webhookUrl: officeConfig.caseReceivedWebhookUrl,
+                webhookSecret: officeConfig.caseReceivedWebhookSecret
+            }
+            : null;
         const result = await sendToN8N({
             recordId: record.id,
             case_id: record.id,
@@ -85,7 +93,7 @@ async function sendCaseReceivedSms(record, { force = false } = {}) {
             name: record.name,
             phoneNumber: record.phone_number,
             status: record.status
-        }, record.office_id);
+        }, record.office_id, dedicatedWebhook);
         const delivery = normalizeResult(result);
         await pool.query(
             `UPDATE case_sms_notifications
