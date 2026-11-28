@@ -622,13 +622,13 @@
                     <div><h2>Office SMS Settings</h2><p>Connect this office's Arkesel account. Credentials are encrypted and never displayed.</p></div>
                 </div>
                 <label class="field" id="officeSmsOfficeSelector" hidden><span>Office</span><select id="officeSmsOfficeSelect"><option value="">Select office</option></select></label>
-                <div class="settings-form-grid">
+                <div class="settings-form-grid" id="officeSmsCredentials">
                     <label class="field"><span>Arkesel API Key</span><input id="officeSmsApiKey" type="password" autocomplete="new-password" placeholder="Leave blank to keep current key"></label>
                     <label class="field"><span>Sender ID</span><input id="officeSmsSenderId" maxlength="50" placeholder="Required before testing"></label>
                 </div>
                 <label class="toggle-row office-case-sms-toggle"><span class="toggle-copy"><strong>Case received SMS</strong><span>Automatically notify customers when a new case is recorded.</span></span><span class="switch"><input type="checkbox" id="caseReceivedSmsEnabled" checked><span></span></span></label>
                 <p class="office-sms-settings-status" id="officeSmsSettingsStatus">Not configured</p>
-                <div class="panel-actions panel-actions-end">
+                <div class="panel-actions panel-actions-end" id="officeSmsAdminActions">
                     <button class="outline-button" type="button" id="disconnectOfficeSmsSettings">Disconnect</button>
                     <button class="outline-button" type="button" id="testOfficeSmsSettings">Test Connection</button>
                     <button class="primary-button" type="button" id="saveOfficeSmsSettings">Save SMS Settings</button>

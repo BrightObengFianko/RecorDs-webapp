@@ -26,6 +26,11 @@ function canManageOfficeSms(user) {
     return ["admin", "office_admin", "system_super_admin"].includes(normalizeRole(user?.role));
 }
 
+function canManageCaseReceivedSms(user) {
+    return ["admin", "office_admin", "system_super_admin", "staff", "office_staff", "branch_staff"]
+        .includes(normalizeRole(user?.role));
+}
+
 function resolveOfficeId(req) {
     const requested = Number.parseInt(String(req.query?.office_id || req.body?.office_id || ""), 10);
     if (isSystemSuperAdmin(req.user) && Number.isInteger(requested)) return requested;
@@ -44,6 +49,23 @@ function requireOfficeScope(req, res) {
     }
     if (!isSystemSuperAdmin(req.user) && String(officeId) !== String(req.user.office_id)) {
         res.status(403).json({ success: false, message: "You can only manage SMS settings for your own office." });
+        return null;
+    }
+    return officeId;
+}
+
+function requireCaseReceivedSmsScope(req, res) {
+    if (!canManageCaseReceivedSms(req.user)) {
+        res.status(403).json({ success: false, message: "You are not allowed to manage case recorded SMS for this office." });
+        return null;
+    }
+    const officeId = resolveOfficeId(req);
+    if (!Number.isInteger(officeId)) {
+        res.status(400).json({ success: false, message: "A valid office is required." });
+        return null;
+    }
+    if (!isSystemSuperAdmin(req.user) && String(officeId) !== String(req.user.office_id)) {
+        res.status(403).json({ success: false, message: "You can only manage case recorded SMS for your own office." });
         return null;
     }
     return officeId;
@@ -102,7 +124,7 @@ async function getSmsBalance(req, res) {
 }
 
 async function getOfficeSmsSettingsHandler(req, res) {
-    const officeId = requireOfficeScope(req, res);
+    const officeId = requireCaseReceivedSmsScope(req, res);
     if (!officeId) return;
     try {
         res.set("Cache-Control", "no-store, no-cache, must-revalidate, private");
@@ -110,6 +132,25 @@ async function getOfficeSmsSettingsHandler(req, res) {
     } catch (error) {
         console.error("GET OFFICE SMS SETTINGS ERROR:", error.message);
         return res.status(500).json({ success: false, message: "Unable to load SMS settings." });
+    }
+}
+
+async function updateCaseReceivedSmsToggle(req, res) {
+    const officeId = requireCaseReceivedSmsScope(req, res);
+    if (!officeId) return;
+    try {
+        const enabled = req.body?.case_received_sms_enabled === true;
+        await setCaseReceivedSmsEnabled(officeId, enabled);
+        res.set("Cache-Control", "no-store, no-cache, must-revalidate, private");
+        return res.json({
+            success: true,
+            officeId,
+            case_received_sms_enabled: enabled,
+            message: enabled ? "Case recorded SMS enabled." : "Case recorded SMS disabled."
+        });
+    } catch (error) {
+        console.error("UPDATE CASE RECEIVED SMS TOGGLE ERROR:", error.message);
+        return res.status(500).json({ success: false, message: "Unable to update the case recorded SMS setting." });
     }
 }
 
@@ -180,5 +221,6 @@ module.exports = {
     saveOfficeSmsSettings,
     testOfficeSmsSettings,
     getOfficeSmsBalanceHandler,
-    disconnectOfficeSmsSettings
+    disconnectOfficeSmsSettings,
+    updateCaseReceivedSmsToggle
 };

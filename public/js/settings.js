@@ -103,6 +103,8 @@ const caseReceivedSmsEnabled = document.getElementById("caseReceivedSmsEnabled")
 const saveOfficeSmsSettingsButton = document.getElementById("saveOfficeSmsSettings");
 const testOfficeSmsSettingsButton = document.getElementById("testOfficeSmsSettings");
 const disconnectOfficeSmsSettingsButton = document.getElementById("disconnectOfficeSmsSettings");
+const officeSmsCredentials = document.getElementById("officeSmsCredentials");
+const officeSmsAdminActions = document.getElementById("officeSmsAdminActions");
 
 const systemThemeQuery = window.matchMedia("(prefers-color-scheme: dark)");
 let toastTimer = null;
@@ -618,13 +620,16 @@ function renderSettings() {
     }
     const isSystemSuperAdmin = normalizedRole === "system_super_admin";
     const canManageOfficeSms = isSystemSuperAdmin || (["admin", "office_admin"].includes(normalizedRole) && Boolean(readStoredUser()?.office_id));
+    const canManageCaseReceivedSms = canManageOfficeSms || (["staff", "office_staff", "branch_staff"].includes(normalizedRole) && Boolean(readStoredUser()?.office_id));
     if (officeSmsOfficeSelector) {
         officeSmsOfficeSelector.hidden = !isSystemSuperAdmin;
     }
     if (officeSmsSettingsSection) {
-        officeSmsSettingsSection.hidden = !canManageOfficeSms;
-        officeSmsSettingsSection.setAttribute("aria-hidden", String(!canManageOfficeSms));
+        officeSmsSettingsSection.hidden = !canManageCaseReceivedSms;
+        officeSmsSettingsSection.setAttribute("aria-hidden", String(!canManageCaseReceivedSms));
     }
+    if (officeSmsCredentials) officeSmsCredentials.hidden = !canManageOfficeSms;
+    if (officeSmsAdminActions) officeSmsAdminActions.hidden = !canManageOfficeSms;
 }
 
 async function loadOfficeSmsSettings() {
@@ -688,6 +693,17 @@ async function saveOfficeSmsConfiguration() {
     showToast(data?.configuration?.status === "ACTIVE"
         ? "Office SMS settings saved and verified."
         : "Office SMS settings saved. Complete the required credentials to activate SMS.");
+}
+
+async function saveCaseReceivedSmsToggle() {
+    const enabled = caseReceivedSmsEnabled?.checked === true;
+    const officeId = officeSmsOfficeSelect?.value || "";
+    await sessionRequest("/api/sms/case-received-toggle", {
+        method: "PATCH",
+        body: JSON.stringify({ case_received_sms_enabled: enabled, ...(officeId ? { office_id: officeId } : {}) })
+    });
+    officeSmsSettingsStatus.textContent = enabled ? "Case recorded SMS: ON" : "Case recorded SMS: OFF";
+    showToast(enabled ? "Case recorded SMS enabled." : "Case recorded SMS disabled.");
 }
 
 async function testOfficeSmsConfiguration() {
@@ -1166,6 +1182,17 @@ function bindEvents() {
     saveOfficeSmsSettingsButton?.addEventListener("click", async () => {
         saveOfficeSmsSettingsButton.disabled = true;
         try { await saveOfficeSmsConfiguration(); } catch (error) { showToast(error.message || "Unable to save SMS settings."); } finally { saveOfficeSmsSettingsButton.disabled = false; }
+    });
+    caseReceivedSmsEnabled?.addEventListener("change", async () => {
+        const normalizedRole = String(currentUserRole || "").trim().toLowerCase().replace(/[\s-]+/g, "_");
+        if (["staff", "office_staff", "branch_staff"].includes(normalizedRole)) {
+            try {
+                await saveCaseReceivedSmsToggle();
+            } catch (error) {
+                caseReceivedSmsEnabled.checked = !caseReceivedSmsEnabled.checked;
+                showToast(error.message || "Unable to update the case recorded SMS setting.");
+            }
+        }
     });
     testOfficeSmsSettingsButton?.addEventListener("click", async () => {
         testOfficeSmsSettingsButton.disabled = true;

@@ -10,6 +10,7 @@ const {
     getOfficeSmsSettingsHandler,
     getSmsBalance,
     saveOfficeSmsSettings,
+    updateCaseReceivedSmsToggle,
     testOfficeSmsSettings
 } = require("../controllers/smsController");
 const auditMutatingRequest = require("../middleware/auditMiddleware");
@@ -19,6 +20,14 @@ router.get(
     authenticateToken,
     requireRole("admin", "office_admin", "system_super_admin", "staff"),
     getN8NStatus
+);
+
+router.patch(
+    "/case-received-toggle",
+    authenticateToken,
+    auditMutatingRequest,
+    requireRole("admin", "office_admin", "system_super_admin", "staff", "office_staff", "branch_staff"),
+    updateCaseReceivedSmsToggle
 );
 
 router.get(
@@ -32,7 +41,7 @@ router.get(
 router.get(
     "/office-config",
     authenticateToken,
-    requireRole("admin", "office_admin", "system_super_admin"),
+    requireRole("admin", "office_admin", "system_super_admin", "staff", "office_staff", "branch_staff"),
     getOfficeSmsSettingsHandler
 );
 
