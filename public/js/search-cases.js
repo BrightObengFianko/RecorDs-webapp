@@ -3481,7 +3481,7 @@ function renderSmsDetailsModal() {
                 </div>
 
                 <div style="grid-column: 1 / -1; padding: 12px 14px; border: 1px solid var(--app-border); border-radius: 10px; background: var(--app-input-bg);">
-                    <div style="font-size: 12px; font-weight: 600; color: var(--app-muted); margin-bottom: 6px;">Case Received SMS Sent</div>
+                    <div style="font-size: 12px; font-weight: 600; color: var(--app-muted); margin-bottom: 6px;">Case Recorded SMS Sent</div>
                     <div id="caseReceivedSmsSentAt" style="font-size: 14px; font-weight: 600; color: var(--app-text);">Not sent</div>
                 </div>
 
