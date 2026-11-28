@@ -1211,7 +1211,7 @@
         if (!isSystemAdmin() || !officesShell) return [];
         officesShell.hidden = false;
         if (officesBody) officesBody.innerHTML = '<tr><td colspan="8" class="empty">Loading offices...</td></tr>';
-        const data = await fetchJson("/api/admin/offices");
+        const data = await fetchJson(`/api/admin/offices?ts=${Date.now()}`);
         allOffices = Array.isArray(data.offices) ? data.offices : [];
         renderUserFilterOptions();
         renderOffices();

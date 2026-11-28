@@ -638,7 +638,7 @@ async function loadOfficeSmsSettings() {
         return;
     }
     try {
-        const query = selectedOfficeId ? `?office_id=${encodeURIComponent(selectedOfficeId)}` : "";
+        const query = selectedOfficeId ? `?office_id=${encodeURIComponent(selectedOfficeId)}&ts=${Date.now()}` : `?ts=${Date.now()}`;
         const data = await sessionRequest(`/api/sms/office-config${query}`);
         const configuration = data?.configuration || {};
         officeSmsSettingsStatus.textContent = `Status: ${String(configuration.status || "NOT_CONFIGURED").replace(/_/g, " ")}${configuration.last_tested_at ? ` | Last tested: ${formatSessionDate(configuration.last_tested_at)}` : ""}`;
@@ -659,7 +659,7 @@ function startOfficeSmsSettingsRefresh() {
 
 async function loadOfficeSmsOffices() {
     if (!officeSmsOfficeSelect) return;
-    const data = await sessionRequest("/api/admin/offices");
+    const data = await sessionRequest(`/api/admin/offices?ts=${Date.now()}`);
     const offices = Array.isArray(data?.offices) ? data.offices : [];
     const previous = localStorage.getItem("recordSmsOfficeId") || "";
     officeSmsOfficeSelect.innerHTML = `<option value="">Select office</option>` + offices
@@ -797,6 +797,7 @@ function formatSessionDate(value) {
 async function sessionRequest(url, options = {}) {
     const response = await fetch(url, {
         ...options,
+        cache: "no-store",
         headers: {
             Authorization: `Bearer ${token}`,
             "Content-Type": "application/json",
