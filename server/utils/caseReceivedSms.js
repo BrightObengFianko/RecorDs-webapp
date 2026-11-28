@@ -9,9 +9,36 @@ function receivedMessage(name) {
 }
 
 function normalizeResult(result) {
-    const source = result && typeof result === "object" ? result : {};
-    const nested = source.data && typeof source.data === "object" ? source.data : {};
-    const sources = [source, nested];
+    const root = result && typeof result === "object" ? result : {};
+    const sources = [];
+    const visited = new Set();
+
+    // n8n can return the provider result directly, under `body`/`result`, or
+    // inside a one-item array. Walk only response containers so delivery
+    // status is not missed when the workflow wraps the Arkesel response.
+    function collect(value, depth = 0) {
+        if (!value || depth > 4 || typeof value !== "object" || visited.has(value)) return;
+        visited.add(value);
+        if (Array.isArray(value)) {
+            value.forEach(item => collect(item, depth + 1));
+            return;
+        }
+        sources.push(value);
+        ["data", "body", "result", "response", "payload"].forEach(key => {
+            const child = value[key];
+            if (typeof child === "string") {
+                try {
+                    collect(JSON.parse(child), depth + 1);
+                } catch (error) {
+                    // Plain text is handled by the parent response below.
+                }
+            } else {
+                collect(child, depth + 1);
+            }
+        });
+    }
+
+    collect(root);
     const failed = sources.some(item =>
         item.success === false ||
         ["error", "failed", "failure", "invalid"].includes(String(item.status || "").trim().toLowerCase())
@@ -20,9 +47,22 @@ function normalizeResult(result) {
         item.success === true ||
         item.sent === true ||
         item.sms_sent === true ||
-        ["sent", "delivered", "success"].includes(String(item.status || "").trim().toLowerCase())
+        item.delivered === true ||
+        ["sent", "delivered", "success", "ok", "completed", "complete"].includes(
+            String(item.status || "").trim().toLowerCase()
+        ) ||
+        (typeof item.message === "string" && /sms?\s+(sent|delivered)|sent\s+successfully/i.test(item.message))
     );
-    if (failed) return { status: "FAILED", error: String(source.error || source.message || "SMS delivery failed.").slice(0, 500) };
+    if (failed) {
+        const failure = sources.find(item =>
+            item.error || item.error_message || item.reason ||
+            ["error", "failed", "failure", "invalid"].includes(String(item.status || "").trim().toLowerCase())
+        );
+        return {
+            status: "FAILED",
+            error: String(failure?.error || failure?.error_message || failure?.reason || failure?.message || "SMS delivery failed.").slice(0, 500)
+        };
+    }
     if (sent) return { status: "SENT", error: null };
     return { status: "PENDING", error: null };
 }
@@ -83,6 +123,7 @@ async function sendCaseReceivedSms(record, { force = false } = {}) {
             }
             : null;
         const result = await sendToN8N({
+            notification_id: notification.id,
             recordId: record.id,
             case_id: record.id,
             customer_name: record.name,
