@@ -1167,11 +1167,14 @@ const createRecord = async (req, res) => {
             console.error("CREATE RECORD POST-SAVE SIDE EFFECT ERROR:", sideEffectError.message);
         }
 
-        // The case is already committed. SMS delivery must never turn a
-        // successful case creation into a failed request.
-        void sendCaseReceivedSms(createdRecord).catch(error => {
-            console.error("CASE RECEIVED SMS ERROR:", error.message);
-        });
+        // Branch staff cases must be approved before the customer receives the
+        // recorded/processing SMS. Other roles retain the existing immediate
+        // post-create behavior.
+        if (!isBranchStaff(req.user)) {
+            void sendCaseReceivedSms(createdRecord).catch(error => {
+                console.error("CASE RECEIVED SMS ERROR:", error.message);
+            });
+        }
 
         return res.status(201).json({
             success: true,
@@ -3593,6 +3596,12 @@ const approveProcessingRecord = async (req, res) => {
         });
 
         await refreshPendingApprovalNotifications();
+
+        // Approval is the first point at which a branch-staff case is cleared
+        // for the customer-facing recorded/processing SMS.
+        void sendCaseReceivedSms(result.rows[0]).catch(error => {
+            console.error("APPROVED CASE RECEIVED SMS ERROR:", error.message);
+        });
 
         return res.json({
             success: true,
