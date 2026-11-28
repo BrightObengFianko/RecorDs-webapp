@@ -246,9 +246,28 @@ body.settings-page::before {
     gap: 10px;
 }
 
+.office-sms-settings-panel .office-case-sms-toggle {
+    margin-top: 18px;
+    padding: 14px 16px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--surface) 88%, var(--accent) 12%);
+}
+
+.office-sms-settings-panel .office-case-sms-toggle:hover,
+.office-sms-settings-panel .office-case-sms-toggle:focus-within {
+    border-color: var(--accent);
+}
+
 @media (max-width: 700px) {
     .office-sms-settings-panel .settings-form-grid {
         grid-template-columns: 1fr;
+    }
+
+    .office-sms-settings-panel .office-case-sms-toggle {
+        align-items: flex-start;
+        gap: 12px;
+        padding: 12px;
     }
 }
 

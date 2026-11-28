@@ -649,6 +649,14 @@ async function loadOfficeSmsSettings() {
     }
 }
 
+function startOfficeSmsSettingsRefresh() {
+    const refresh = () => {
+        if (!document.hidden) loadOfficeSmsSettings().catch(() => {});
+    };
+    document.addEventListener("visibilitychange", refresh);
+    window.setInterval(refresh, 30000);
+}
+
 async function loadOfficeSmsOffices() {
     if (!officeSmsOfficeSelect) return;
     const data = await sessionRequest("/api/admin/offices");
@@ -1278,5 +1286,6 @@ if (token) {
         } else {
             loadOfficeSmsSettings();
         }
+        startOfficeSmsSettingsRefresh();
     });
 }

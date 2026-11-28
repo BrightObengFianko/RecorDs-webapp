@@ -76,6 +76,7 @@
     const officeN8nTimeoutInput = document.getElementById("officeN8nTimeout");
     const officeArkeselApiKeyInput = document.getElementById("officeArkeselApiKey");
     const officeSmsSenderIdInput = document.getElementById("officeSmsSenderId");
+    const officeCaseReceivedSmsEnabledInput = document.getElementById("officeCaseReceivedSmsEnabled");
     const officeSmsStatus = document.getElementById("officeSmsStatus");
     const testOfficeSmsButton = document.getElementById("testOfficeSmsButton");
     const disconnectOfficeSmsButton = document.getElementById("disconnectOfficeSmsButton");
@@ -1021,6 +1022,7 @@
         officesBody.innerHTML = officesToRender.map(office => {
             const active = String(office.status || "").toUpperCase() === "ACTIVE";
             const smsConfigured = String(office.sms_config_status || "").toUpperCase() === "ACTIVE";
+            const caseRecordedSmsEnabled = office.case_received_sms_enabled !== false;
             return `
                 <tr>
                     <td class="name-cell" data-label="Office">
@@ -1030,7 +1032,7 @@
                     <td data-label="Users">${Number(office.user_count || 0).toLocaleString()}</td>
                     <td data-label="Staffs"><strong>${Number(office.staff_account_count ?? 0).toLocaleString()}/${Number(office.staff_account_limit ?? 50).toLocaleString()}</strong><span class="office-usage-note">${Math.max(0, Number(office.staff_account_limit ?? 50) - Number(office.staff_account_count ?? 0)).toLocaleString()} remaining</span></td>
                     <td data-label="Records">${Number(office.record_count || 0).toLocaleString()}</td>
-                    <td data-label="SMS"><span class="office-sms-status-text ${smsConfigured ? "is-configured" : "is-not-configured"}">${smsConfigured ? "Configured" : "Not configured"}</span></td>
+                    <td data-label="SMS"><span class="office-sms-status-text ${smsConfigured ? "is-configured" : "is-not-configured"}">${smsConfigured ? "Configured" : "Not configured"}</span><span class="office-sms-status-text ${caseRecordedSmsEnabled ? "is-configured" : "is-not-configured"}">Case SMS ${caseRecordedSmsEnabled ? "On" : "Off"}</span></td>
                     <td data-label="Status"><span class="status-pill ${active ? "status-approved" : "status-inactive"}">${officeStatusLabel(office.status)}</span></td>
                     <td data-label="Actions"><button type="button" class="office-menu-button" data-office-menu-id="${escapeHtml(office.id)}" aria-haspopup="menu" aria-expanded="false" aria-label="Actions for ${escapeHtml(office.name)}">&#8942;</button></td>
                 </tr>
@@ -1237,6 +1239,7 @@
         officeCaseReceivedWebhookSecretInput.value = "";
         officeN8nTimeoutInput.value = office?.n8n_timeout_ms || 10000;
         officeSmsSenderIdInput.value = office?.sms_sender_id || "";
+        if (officeCaseReceivedSmsEnabledInput) officeCaseReceivedSmsEnabledInput.checked = office?.case_received_sms_enabled !== false;
         if (officeArkeselApiKeyInput) officeArkeselApiKeyInput.value = "";
         if (officeSmsStatus) {
             const status = String(office?.sms_config_status || "NOT_CONFIGURED").replace(/_/g, " ");
@@ -1354,6 +1357,15 @@
                         office_id: configuredOfficeId,
                         api_key: officeArkeselApiKeyInput?.value.trim() || "",
                         sender_id: officeSmsSenderIdInput.value.trim()
+                    })
+                });
+            }
+            if (configuredOfficeId && officeCaseReceivedSmsEnabledInput) {
+                await fetchJson("/api/sms/office-config", {
+                    method: "PUT",
+                    body: JSON.stringify({
+                        office_id: configuredOfficeId,
+                        case_received_sms_enabled: officeCaseReceivedSmsEnabledInput.checked
                     })
                 });
             }

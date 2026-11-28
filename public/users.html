@@ -683,6 +683,7 @@
                     <div class="field"><label for="officeCaseReceivedWebhookSecret">Case Received Webhook Secret</label><input id="officeCaseReceivedWebhookSecret" type="password" maxlength="500"></div>
                     <div class="field"><label for="officeArkeselApiKey">Arkesel API Key</label><input id="officeArkeselApiKey" type="password" maxlength="300" placeholder="Leave blank to keep the configured key"></div>
                     <div class="field"><label for="officeSmsSenderId">Arkesel Sender ID</label><input id="officeSmsSenderId" maxlength="50" placeholder="Required before testing SMS"></div>
+                    <div class="field"><label class="office-case-sms-toggle" for="officeCaseReceivedSmsEnabled"><span class="toggle-copy"><strong>Case recorded SMS</strong><span>Automatically notify customers when a new case is recorded.</span></span><span class="switch"><input type="checkbox" id="officeCaseReceivedSmsEnabled" checked><span></span></span></label></div>
                     <div class="field"><label>SMS Status</label><span id="officeSmsStatus" class="status-pill status-inactive">Not configured</span><div class="office-sms-actions"><button type="button" class="secondary-button" id="testOfficeSmsButton">Test Connection</button><button type="button" class="secondary-button" id="disconnectOfficeSmsButton">Disconnect</button></div></div>
                 </div>
                 <div class="modal-actions">

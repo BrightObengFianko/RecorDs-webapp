@@ -105,6 +105,7 @@ async function getOfficeSmsSettingsHandler(req, res) {
     const officeId = requireOfficeScope(req, res);
     if (!officeId) return;
     try {
+        res.set("Cache-Control", "no-store, no-cache, must-revalidate, private");
         return res.json({ success: true, officeId, configuration: await getOfficeSmsSettings(officeId) });
     } catch (error) {
         console.error("GET OFFICE SMS SETTINGS ERROR:", error.message);
@@ -116,6 +117,7 @@ async function saveOfficeSmsSettings(req, res) {
     const officeId = requireOfficeScope(req, res);
     if (!officeId) return;
     try {
+        res.set("Cache-Control", "no-store, no-cache, must-revalidate, private");
         const apiKey = String(req.body?.api_key || "").trim();
         const senderId = String(req.body?.sender_id || "").trim();
         let savedConfiguration = await getOfficeSmsSettings(officeId);

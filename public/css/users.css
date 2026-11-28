@@ -1699,6 +1699,89 @@ body.reduced-motion *::after {
     min-height: 36px;
 }
 
+.office-case-sms-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    width: 100%;
+    min-height: 68px;
+    padding: 13px 15px;
+    border: 1px solid var(--app-border);
+    border-radius: 14px;
+    background: var(--app-input-bg, var(--app-surface));
+    cursor: pointer;
+    transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+}
+
+.office-case-sms-toggle:hover,
+.office-case-sms-toggle:focus-within {
+    border-color: var(--accent, #5735e8);
+    background: var(--accent-soft, #f1efff);
+    box-shadow: 0 6px 16px rgba(87, 53, 232, 0.1);
+}
+
+.office-case-sms-toggle .toggle-copy {
+    min-width: 0;
+}
+
+.office-case-sms-toggle .toggle-copy strong {
+    color: var(--app-text);
+    font-size: 14px;
+}
+
+.office-case-sms-toggle .toggle-copy span {
+    color: var(--app-muted);
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.office-case-sms-toggle .switch {
+    position: relative;
+    flex: 0 0 48px;
+    width: 48px;
+    height: 28px;
+}
+
+.office-case-sms-toggle .switch input {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.office-case-sms-toggle .switch > span {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 999px;
+    background: #cbd2df;
+    transition: background-color 160ms ease;
+}
+
+.office-case-sms-toggle .switch > span::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 3px 8px rgba(15, 23, 42, 0.18);
+    transition: transform 160ms ease;
+}
+
+.office-case-sms-toggle .switch input:checked + span {
+    background: var(--accent, #5735e8);
+}
+
+.office-case-sms-toggle .switch input:checked + span::after {
+    transform: translateX(20px);
+}
+
 .offices-shell .users-all-heading-row {
     position: relative;
     min-height: 48px;
@@ -1923,6 +2006,19 @@ body.reduced-motion *::after {
 .office-form .modal-actions {
     position: static;
     margin: 0;
+}
+
+@media (max-width: 760px) {
+    .office-case-sms-toggle {
+        align-items: flex-start;
+        gap: 12px;
+        min-height: 72px;
+        padding: 12px;
+    }
+
+    .office-case-sms-toggle .toggle-copy span {
+        max-width: 230px;
+    }
 }
 
 @media (max-width: 760px) {

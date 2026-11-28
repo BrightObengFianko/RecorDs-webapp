@@ -1532,6 +1532,7 @@ async function listOffices(req, res) {
         if (!isOfficeSystemSuperAdmin(req.user)) {
             return res.status(403).json({ success: false, message: "Only the System Super Admin can manage offices." });
         }
+        res.set("Cache-Control", "no-store, no-cache, must-revalidate, private");
         const result = await pool.query(`
             SELECT o.id, o.name, o.code, o.description, o.address, o.phone, o.email,
                    o.logo_url, o.primary_color, o.secondary_color, o.dashboard_title,
@@ -1545,6 +1546,7 @@ async function listOffices(req, res) {
                    END AS sms_config_status,
                    sc.last_tested_at AS sms_last_tested_at,
                    sc.last_error_message AS sms_last_error_message,
+                   COALESCE(sc.case_received_sms_enabled, TRUE) AS case_received_sms_enabled,
                    o.staff_account_limit,
                    (o.n8n_webhook_url IS NOT NULL AND o.n8n_webhook_secret IS NOT NULL) AS n8n_configured,
                    (o.case_received_webhook_url IS NOT NULL AND o.case_received_webhook_secret IS NOT NULL) AS case_received_webhook_configured,
