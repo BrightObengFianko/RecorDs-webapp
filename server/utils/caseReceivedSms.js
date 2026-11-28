@@ -89,8 +89,9 @@ async function sendCaseReceivedSms(record, { force = false } = {}) {
         const delivery = normalizeResult(result);
         await pool.query(
             `UPDATE case_sms_notifications
-             SET status = $2, sent_at = CASE WHEN $2 = 'SENT' THEN CURRENT_TIMESTAMP ELSE sent_at END,
-                 error_message = $3, updated_at = CURRENT_TIMESTAMP
+             SET status = $2::varchar,
+                 sent_at = CASE WHEN $2::varchar = 'SENT' THEN CURRENT_TIMESTAMP ELSE sent_at END,
+                 error_message = $3::text, updated_at = CURRENT_TIMESTAMP
              WHERE id = $1`,
             [notification.id, delivery.status, delivery.error]
         );
@@ -99,7 +100,7 @@ async function sendCaseReceivedSms(record, { force = false } = {}) {
         const messageText = String(error.message || "SMS delivery failed.").slice(0, 500);
         await pool.query(
             `UPDATE case_sms_notifications
-             SET status = 'FAILED', error_message = $2, updated_at = CURRENT_TIMESTAMP
+             SET status = 'FAILED', error_message = $2::text, updated_at = CURRENT_TIMESTAMP
              WHERE id = $1`,
             [notification.id, messageText]
         );
