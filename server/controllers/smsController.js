@@ -128,7 +128,23 @@ async function getOfficeSmsSettingsHandler(req, res) {
     if (!officeId) return;
     try {
         res.set("Cache-Control", "no-store, no-cache, must-revalidate, private");
-        return res.json({ success: true, officeId, configuration: await getOfficeSmsSettings(officeId) });
+        const configuration = await getOfficeSmsSettings(officeId);
+        if (!isSystemSuperAdmin(req.user)) {
+            return res.json({
+                success: true,
+                officeId,
+                configuration: {
+                    status: configuration.status,
+                    last_tested_at: configuration.last_tested_at,
+                    last_error_code: configuration.last_error_code,
+                    last_error_message: configuration.last_error_message,
+                    last_balance: configuration.last_balance,
+                    updated_at: configuration.updated_at,
+                    case_received_sms_enabled: configuration.case_received_sms_enabled
+                }
+            });
+        }
+        return res.json({ success: true, officeId, configuration });
     } catch (error) {
         console.error("GET OFFICE SMS SETTINGS ERROR:", error.message);
         return res.status(500).json({ success: false, message: "Unable to load SMS settings." });

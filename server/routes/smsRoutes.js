@@ -49,7 +49,7 @@ router.put(
     "/office-config",
     authenticateToken,
     auditMutatingRequest,
-    requireRole("admin", "office_admin", "system_super_admin"),
+    requireRole("system_super_admin"),
     saveOfficeSmsSettings
 );
 
@@ -57,14 +57,14 @@ router.post(
     "/office-config/test",
     authenticateToken,
     auditMutatingRequest,
-    requireRole("admin", "office_admin", "system_super_admin"),
+    requireRole("system_super_admin"),
     testOfficeSmsSettings
 );
 
 router.get(
     "/office-config/balance",
     authenticateToken,
-    requireRole("admin", "office_admin", "system_super_admin"),
+    requireRole("system_super_admin"),
     getOfficeSmsBalanceHandler
 );
 
@@ -72,7 +72,7 @@ router.delete(
     "/office-config",
     authenticateToken,
     auditMutatingRequest,
-    requireRole("admin", "office_admin", "system_super_admin"),
+    requireRole("system_super_admin"),
     disconnectOfficeSmsSettings
 );
 

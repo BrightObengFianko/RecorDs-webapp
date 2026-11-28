@@ -619,8 +619,8 @@ function renderSettings() {
         activeDevicesSection.setAttribute("aria-hidden", String(!isOfficeAdmin));
     }
     const isSystemSuperAdmin = normalizedRole === "system_super_admin";
-    const canManageOfficeSms = isSystemSuperAdmin || (["admin", "office_admin"].includes(normalizedRole) && Boolean(readStoredUser()?.office_id));
-    const canManageCaseReceivedSms = canManageOfficeSms || (["staff", "office_staff", "branch_staff"].includes(normalizedRole) && Boolean(readStoredUser()?.office_id));
+    const canManageOfficeSms = isSystemSuperAdmin;
+    const canManageCaseReceivedSms = isSystemSuperAdmin || (["admin", "office_admin", "staff", "office_staff", "branch_staff"].includes(normalizedRole) && Boolean(readStoredUser()?.office_id));
     if (officeSmsOfficeSelector) {
         officeSmsOfficeSelector.hidden = !isSystemSuperAdmin;
     }
