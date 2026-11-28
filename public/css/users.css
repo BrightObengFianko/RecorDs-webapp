@@ -1738,6 +1738,7 @@ body.reduced-motion *::after {
 
 .office-case-sms-toggle .switch {
     position: relative;
+    margin-left: auto;
     flex: 0 0 48px;
     width: 48px;
     height: 28px;

@@ -259,6 +259,10 @@ body.settings-page::before {
     border-color: var(--accent);
 }
 
+.office-sms-settings-panel .office-case-sms-toggle .switch {
+    margin-left: auto;
+}
+
 @media (max-width: 700px) {
     .office-sms-settings-panel .settings-form-grid {
         grid-template-columns: 1fr;
