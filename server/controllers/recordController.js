@@ -535,6 +535,13 @@ function recordSelectSql() {
     return `
         SELECT
             r.*,
+            (SELECT n.sent_at
+             FROM case_sms_notifications n
+             WHERE n.record_id = r.id
+               AND n.notification_type = 'CASE_RECEIVED'
+               AND n.status = 'SENT'
+             ORDER BY n.sent_at DESC NULLS LAST
+             LIMIT 1) AS case_received_sms_sent_at,
             COALESCE(b.name, '') AS branch_name
         FROM records r
         LEFT JOIN branches b
@@ -567,6 +574,13 @@ function recordSearchSelectSql() {
             r.created_by,
             r.created_at,
             r.updated_at,
+            (SELECT n.sent_at
+             FROM case_sms_notifications n
+             WHERE n.record_id = r.id
+               AND n.notification_type = 'CASE_RECEIVED'
+               AND n.status = 'SENT'
+             ORDER BY n.sent_at DESC NULLS LAST
+             LIMIT 1) AS case_received_sms_sent_at,
             COALESCE(b.name, '') AS branch_name
         FROM records r
         LEFT JOIN branches b

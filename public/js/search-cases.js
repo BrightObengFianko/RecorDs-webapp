@@ -768,6 +768,25 @@ function formatSmsTimestamp(value) {
 
 }
 
+function formatCaseReceivedSmsTimestamp(value) {
+    if (!value) return "Not sent";
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "Not sent";
+    const dateText = new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Africa/Accra",
+        day: "2-digit",
+        month: "long",
+        year: "numeric"
+    }).format(date);
+    const timeText = new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Africa/Accra",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: true
+    }).format(date).replace(/\b(am|pm)\b/i, value => value.toUpperCase());
+    return `${dateText} ${timeText}`;
+}
+
 function findRecordById(recordId) {
 
     return (
@@ -3367,6 +3386,9 @@ let smsErrorValue =
 let smsDateValue =
     document.getElementById("smsDate");
 
+let caseReceivedSmsSentAtValue =
+    document.getElementById("caseReceivedSmsSentAt");
+
 let smsDayValue =
     document.getElementById("smsDay");
 
@@ -3410,6 +3432,9 @@ function renderSmsDetailsModal() {
         ) &&
         smsModal.querySelector(
             "#smsDate"
+        ) &&
+        smsModal.querySelector(
+            "#caseReceivedSmsSentAt"
         ) &&
         smsModal.querySelector(
             "#smsNote"
@@ -3456,6 +3481,11 @@ function renderSmsDetailsModal() {
                 </div>
 
                 <div style="grid-column: 1 / -1; padding: 12px 14px; border: 1px solid var(--app-border); border-radius: 10px; background: var(--app-input-bg);">
+                    <div style="font-size: 12px; font-weight: 600; color: var(--app-muted); margin-bottom: 6px;">Case Received SMS Sent</div>
+                    <div id="caseReceivedSmsSentAt" style="font-size: 14px; font-weight: 600; color: var(--app-text);">Not sent</div>
+                </div>
+
+                <div style="grid-column: 1 / -1; padding: 12px 14px; border: 1px solid var(--app-border); border-radius: 10px; background: var(--app-input-bg);">
                     <div style="font-size: 12px; font-weight: 600; color: var(--app-muted); margin-bottom: 6px;">Note</div>
                     <div id="smsNote" style="font-size: 14px; font-weight: 600; color: var(--app-text); white-space: pre-wrap; overflow-wrap: anywhere;">-</div>
                 </div>
@@ -3484,6 +3514,9 @@ function renderSmsDetailsModal() {
 
     smsDateValue =
         document.getElementById("smsDate");
+
+    caseReceivedSmsSentAtValue =
+        document.getElementById("caseReceivedSmsSentAt");
 
     smsNoteValue =
         document.getElementById("smsNote");
@@ -3776,6 +3809,11 @@ function openSmsDetailsModal(record) {
                 ? `${smsTimestamp.dateText} ${smsTimestamp.timeText}`
                 : "Not recorded")
             : "-"
+    );
+
+    setSmsField(
+        caseReceivedSmsSentAtValue,
+        formatCaseReceivedSmsTimestamp(record.case_received_sms_sent_at)
     );
 
     setSmsField(
