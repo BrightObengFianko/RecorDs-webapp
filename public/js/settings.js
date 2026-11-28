@@ -94,6 +94,8 @@ const sessionsSummary = document.getElementById("sessionsSummary");
 const logoutAllDevicesButton = document.getElementById("logoutAllDevicesButton");
 const activeDevicesSection = document.getElementById("sessions");
 const officeSmsSettingsSection = document.getElementById("officeSmsSettingsSection");
+const officeSmsOfficeSelector = document.getElementById("officeSmsOfficeSelector");
+const officeSmsOfficeSelect = document.getElementById("officeSmsOfficeSelect");
 const officeSmsApiKeyInput = document.getElementById("officeSmsApiKey");
 const officeSmsSenderIdInput = document.getElementById("officeSmsSenderId");
 const officeSmsSettingsStatus = document.getElementById("officeSmsSettingsStatus");
@@ -614,7 +616,11 @@ function renderSettings() {
         activeDevicesSection.hidden = !isOfficeAdmin;
         activeDevicesSection.setAttribute("aria-hidden", String(!isOfficeAdmin));
     }
-    const canManageOfficeSms = ["admin", "office_admin"].includes(normalizedRole) && Boolean(readStoredUser()?.office_id);
+    const isSystemSuperAdmin = normalizedRole === "system_super_admin";
+    const canManageOfficeSms = isSystemSuperAdmin || (["admin", "office_admin"].includes(normalizedRole) && Boolean(readStoredUser()?.office_id));
+    if (officeSmsOfficeSelector) {
+        officeSmsOfficeSelector.hidden = !isSystemSuperAdmin;
+    }
     if (officeSmsSettingsSection) {
         officeSmsSettingsSection.hidden = !canManageOfficeSms;
         officeSmsSettingsSection.setAttribute("aria-hidden", String(!canManageOfficeSms));
@@ -623,8 +629,17 @@ function renderSettings() {
 
 async function loadOfficeSmsSettings() {
     if (!officeSmsSettingsSection || officeSmsSettingsSection.hidden) return;
+    const normalizedRole = String(currentUserRole || "").trim().toLowerCase().replace(/[\s-]+/g, "_");
+    const selectedOfficeId = normalizedRole === "system_super_admin"
+        ? officeSmsOfficeSelect?.value
+        : "";
+    if (normalizedRole === "system_super_admin" && !selectedOfficeId) {
+        officeSmsSettingsStatus.textContent = "Select an office to manage SMS settings.";
+        return;
+    }
     try {
-        const data = await sessionRequest("/api/sms/office-config");
+        const query = selectedOfficeId ? `?office_id=${encodeURIComponent(selectedOfficeId)}` : "";
+        const data = await sessionRequest(`/api/sms/office-config${query}`);
         const configuration = data?.configuration || {};
         officeSmsSettingsStatus.textContent = `Status: ${String(configuration.status || "NOT_CONFIGURED").replace(/_/g, " ")}${configuration.last_tested_at ? ` | Last tested: ${formatSessionDate(configuration.last_tested_at)}` : ""}`;
         officeSmsSenderIdInput.value = configuration.sender_id || "";
@@ -634,13 +649,30 @@ async function loadOfficeSmsSettings() {
     }
 }
 
+async function loadOfficeSmsOffices() {
+    if (!officeSmsOfficeSelect) return;
+    const data = await sessionRequest("/api/admin/offices");
+    const offices = Array.isArray(data?.offices) ? data.offices : [];
+    const previous = localStorage.getItem("recordSmsOfficeId") || "";
+    officeSmsOfficeSelect.innerHTML = `<option value="">Select office</option>` + offices
+        .map(office => `<option value="${escapeHtml(office.id)}">${escapeHtml(office.name)} (${escapeHtml(office.code)})</option>`)
+        .join("");
+    if (offices.some(office => String(office.id) === previous)) {
+        officeSmsOfficeSelect.value = previous;
+    } else if (offices.length === 1) {
+        officeSmsOfficeSelect.value = String(offices[0].id);
+    }
+}
+
 async function saveOfficeSmsConfiguration() {
+    const officeId = officeSmsOfficeSelect?.value || "";
     const data = await sessionRequest("/api/sms/office-config", {
         method: "PUT",
         body: JSON.stringify({
             api_key: officeSmsApiKeyInput.value.trim(),
             sender_id: officeSmsSenderIdInput.value.trim(),
-            case_received_sms_enabled: caseReceivedSmsEnabled?.checked !== false
+            case_received_sms_enabled: caseReceivedSmsEnabled?.checked !== false,
+            ...(officeId ? { office_id: officeId } : {})
         })
     });
     officeSmsApiKeyInput.value = "";
@@ -651,7 +683,8 @@ async function saveOfficeSmsConfiguration() {
 }
 
 async function testOfficeSmsConfiguration() {
-    const data = await sessionRequest("/api/sms/office-config/test", { method: "POST", body: JSON.stringify({}) });
+    const officeId = officeSmsOfficeSelect?.value || "";
+    const data = await sessionRequest("/api/sms/office-config/test", { method: "POST", body: JSON.stringify(officeId ? { office_id: officeId } : {}) });
     officeSmsSettingsStatus.textContent = `Status: ACTIVE${data?.balance === null || data?.balance === undefined ? "" : ` | Balance: ${data.balance}`}`;
     showToast("Arkesel connection verified.");
 }
@@ -659,7 +692,8 @@ async function testOfficeSmsConfiguration() {
 async function disconnectOfficeSmsConfiguration() {
     const confirmed = await window.ConfirmDialog?.show("Disconnect this office's Arkesel SMS account?", "Disconnect SMS", "Disconnect");
     if (!confirmed) return;
-    await sessionRequest("/api/sms/office-config", { method: "DELETE", body: JSON.stringify({}) });
+    const officeId = officeSmsOfficeSelect?.value || "";
+    await sessionRequest("/api/sms/office-config", { method: "DELETE", body: JSON.stringify(officeId ? { office_id: officeId } : {}) });
     officeSmsApiKeyInput.value = "";
     officeSmsSenderIdInput.value = "";
     officeSmsSettingsStatus.textContent = "Status: DISCONNECTED";
@@ -1132,6 +1166,11 @@ function bindEvents() {
         disconnectOfficeSmsSettingsButton.disabled = true;
         try { await disconnectOfficeSmsConfiguration(); } catch (error) { showToast(error.message || "Unable to disconnect SMS."); } finally { disconnectOfficeSmsSettingsButton.disabled = false; }
     });
+    officeSmsOfficeSelect?.addEventListener("change", () => {
+        if (officeSmsOfficeSelect.value) localStorage.setItem("recordSmsOfficeId", officeSmsOfficeSelect.value);
+        else localStorage.removeItem("recordSmsOfficeId");
+        loadOfficeSmsSettings();
+    });
 
     if (logoutButton) {
         logoutButton.addEventListener("click", () => {
@@ -1229,6 +1268,15 @@ if (token) {
         fillMissingProfileData(readStoredUser() || {});
         renderSettings();
         loadMySessions();
-        loadOfficeSmsSettings();
+        const normalizedRole = String(currentUserRole || "").trim().toLowerCase().replace(/[\s-]+/g, "_");
+        if (normalizedRole === "system_super_admin") {
+            loadOfficeSmsOffices()
+                .then(loadOfficeSmsSettings)
+                .catch(error => {
+                    if (officeSmsSettingsStatus) officeSmsSettingsStatus.textContent = error.message || "Unable to load offices.";
+                });
+        } else {
+            loadOfficeSmsSettings();
+        }
     });
 }
