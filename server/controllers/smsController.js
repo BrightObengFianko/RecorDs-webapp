@@ -27,7 +27,7 @@ function canManageOfficeSms(user) {
 }
 
 function canManageCaseReceivedSms(user) {
-    return ["admin", "office_admin", "system_super_admin", "staff", "office_staff", "branch_staff"]
+    return ["admin", "office_admin", "system_super_admin", "staff", "office_staff"]
         .includes(normalizeRole(user?.role));
 }
 

@@ -26,7 +26,7 @@ router.patch(
     "/case-received-toggle",
     authenticateToken,
     auditMutatingRequest,
-    requireRole("admin", "office_admin", "system_super_admin", "staff", "office_staff", "branch_staff"),
+    requireRole("admin", "office_admin", "system_super_admin", "staff", "office_staff"),
     updateCaseReceivedSmsToggle
 );
 
@@ -41,7 +41,7 @@ router.get(
 router.get(
     "/office-config",
     authenticateToken,
-    requireRole("admin", "office_admin", "system_super_admin", "staff", "office_staff", "branch_staff"),
+    requireRole("admin", "office_admin", "system_super_admin", "staff", "office_staff"),
     getOfficeSmsSettingsHandler
 );
 

@@ -233,6 +233,31 @@ body.settings-page::before {
     gap: 20px;
 }
 
+.settings-preferences-container {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    padding: 20px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-xl);
+    background: var(--surface-solid);
+    box-shadow: var(--shadow-soft);
+    min-width: 0;
+}
+
+.settings-preferences-container > .appearance-panel {
+    grid-column: 1 / -1;
+}
+
+.settings-preferences-container > .panel {
+    min-width: 0;
+    height: 100%;
+    margin: 0;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+}
+
 .office-sms-settings-status {
     margin: 16px 0 0;
     color: var(--muted);
@@ -300,6 +325,15 @@ body.settings-page::before {
 }
 
 @media (max-width: 700px) {
+    .settings-preferences-container {
+        grid-template-columns: 1fr;
+        padding: 12px;
+    }
+
+    .settings-preferences-container > .appearance-panel {
+        grid-column: auto;
+    }
+
     .office-sms-settings-panel .settings-form-grid {
         grid-template-columns: 1fr;
     }

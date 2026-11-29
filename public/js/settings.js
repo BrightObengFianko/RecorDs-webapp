@@ -625,7 +625,7 @@ function renderSettings() {
     }
     const isSystemSuperAdmin = normalizedRole === "system_super_admin";
     const canManageOfficeSms = isSystemSuperAdmin;
-    const canManageCaseReceivedSms = isSystemSuperAdmin || (["admin", "office_admin", "staff", "office_staff", "branch_staff"].includes(normalizedRole) && Boolean(currentUserOfficeId || readStoredUser()?.office_id));
+    const canManageCaseReceivedSms = isSystemSuperAdmin || (["admin", "office_admin", "staff", "office_staff"].includes(normalizedRole) && Boolean(currentUserOfficeId || readStoredUser()?.office_id));
     const restrictedOfficeSms = canManageCaseReceivedSms && !isSystemSuperAdmin;
     officeSmsSettingsSection?.classList.toggle("office-sms-restricted", restrictedOfficeSms);
     if (officeSmsSettingsTitle) officeSmsSettingsTitle.textContent = restrictedOfficeSms ? "SMS Notifications" : "Office SMS Settings";
@@ -1207,7 +1207,7 @@ function bindEvents() {
     });
     caseReceivedSmsEnabled?.addEventListener("change", async () => {
         const normalizedRole = String(currentUserRole || "").trim().toLowerCase().replace(/[\s-]+/g, "_");
-        if (["admin", "office_admin", "staff", "office_staff", "branch_staff"].includes(normalizedRole) && !caseReceivedSmsSaving) {
+        if (["admin", "office_admin", "staff", "office_staff"].includes(normalizedRole) && !caseReceivedSmsSaving) {
             const previousValue = !caseReceivedSmsEnabled.checked;
             caseReceivedSmsSaving = true;
             caseReceivedSmsEnabled.disabled = true;
