@@ -111,6 +111,7 @@ let toastTimer = null;
 let currentUserRole = "";
 let currentUserId = "";
 let currentUserEmail = "";
+let currentUserOfficeId = "";
 let state = null;
 
 function escapeHtml(value) {
@@ -132,6 +133,7 @@ try {
     if (cachedUser && typeof cachedUser === "object") {
         currentUserId = cachedUser.id || "";
         currentUserEmail = cachedUser.email || "";
+        currentUserOfficeId = cachedUser.office_id || "";
     }
 } catch (error) {
     console.error("Unable to read cached user:", error);
@@ -620,7 +622,7 @@ function renderSettings() {
     }
     const isSystemSuperAdmin = normalizedRole === "system_super_admin";
     const canManageOfficeSms = isSystemSuperAdmin;
-    const canManageCaseReceivedSms = isSystemSuperAdmin || (["admin", "office_admin", "staff", "office_staff", "branch_staff"].includes(normalizedRole) && Boolean(readStoredUser()?.office_id));
+    const canManageCaseReceivedSms = isSystemSuperAdmin || (["admin", "office_admin", "staff", "office_staff", "branch_staff"].includes(normalizedRole) && Boolean(currentUserOfficeId || readStoredUser()?.office_id));
     if (officeSmsOfficeSelector) {
         officeSmsOfficeSelector.hidden = !isSystemSuperAdmin;
     }
@@ -730,6 +732,7 @@ function persistUserCache() {
         name: state.profile.fullName || "Admin",
         email: state.profile.emailAddress || currentUserEmail || "",
         role: currentUserRole || "Staff",
+        office_id: currentUserOfficeId || "",
         // Keep the image in the settings record instead of duplicating it in user cache.
         avatar: "",
         phoneNumber: state.profile.phoneNumber || "",
@@ -787,6 +790,7 @@ async function loadAuthenticatedUser() {
             currentUserId = user.id || currentUserId;
             currentUserEmail = user.email || currentUserEmail;
             currentUserRole = user.role || currentUserRole;
+            currentUserOfficeId = user.office_id || currentUserOfficeId;
             if (user.accountSettings) {
                 mergeServerSettings(user.accountSettings);
             } else {
