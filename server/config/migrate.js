@@ -972,6 +972,7 @@ async function ensureDatabaseSchema() {
                 customer_name VARCHAR(150) NOT NULL,
                 phone_number VARCHAR(30) NOT NULL,
                 message TEXT NOT NULL,
+                idempotency_key VARCHAR(120) NOT NULL UNIQUE,
                 status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
                 attempts INTEGER NOT NULL DEFAULT 0,
                 sent_at TIMESTAMP,
@@ -993,6 +994,50 @@ async function ensureDatabaseSchema() {
         `
             ALTER TABLE office_sms_configurations
             ADD COLUMN IF NOT EXISTS case_received_sms_enabled BOOLEAN NOT NULL DEFAULT TRUE
+        `
+    );
+    await pool.query(
+        `
+            CREATE TABLE IF NOT EXISTS custom_sms_messages (
+                id BIGSERIAL PRIMARY KEY,
+                record_id INTEGER NOT NULL REFERENCES records(id)
+                    ON UPDATE CASCADE ON DELETE CASCADE,
+                office_id INTEGER NOT NULL REFERENCES offices(id)
+                    ON UPDATE CASCADE ON DELETE CASCADE,
+                sender_user_id INTEGER REFERENCES users(id)
+                    ON UPDATE CASCADE ON DELETE SET NULL,
+                client_name VARCHAR(150) NOT NULL,
+                phone_number VARCHAR(30) NOT NULL,
+                category VARCHAR(80),
+                message TEXT NOT NULL,
+                status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
+                provider_response JSONB,
+                error_message TEXT,
+                sent_at TIMESTAMP,
+                created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                CONSTRAINT custom_sms_messages_status_check
+                    CHECK (status IN ('PENDING', 'SENT', 'DELIVERED', 'FAILED'))
+            )
+        `
+    );
+    await pool.query(
+        `
+            CREATE INDEX IF NOT EXISTS idx_custom_sms_messages_office_created
+            ON custom_sms_messages (office_id, created_at DESC)
+        `
+    );
+    await pool.query(
+        `
+            ALTER TABLE custom_sms_messages
+            ADD COLUMN IF NOT EXISTS idempotency_key VARCHAR(120)
+        `
+    );
+    await pool.query(
+        `
+            CREATE UNIQUE INDEX IF NOT EXISTS idx_custom_sms_messages_idempotency
+            ON custom_sms_messages (idempotency_key)
+            WHERE idempotency_key IS NOT NULL
         `
     );
     await pool.query(

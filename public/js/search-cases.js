@@ -148,6 +148,11 @@ const smsSendButton = document.getElementById("smsSendBtn");
 const smsSendCancelButton = document.getElementById("smsSendCancelBtn");
 const smsSendFormCancelButton = document.getElementById("smsSendFormCancelBtn");
 const smsCharCount = document.getElementById("smsCharCount");
+const customSmsContext = document.getElementById("customSmsContext");
+const customSmsHistoryButton = document.getElementById("customSmsHistoryButton");
+const customSmsHistoryModal = document.getElementById("customSmsHistoryModal");
+const customSmsHistoryClose = document.getElementById("customSmsHistoryClose");
+const customSmsHistoryList = document.getElementById("customSmsHistoryList");
 
 
 // =========================================
@@ -2312,6 +2317,18 @@ function displayResults() {
 
                             <button
                                 type="button"
+                                class="action-item is-info"
+                                data-action="custom-sms"
+                                data-id="${escapeHtml(record.id || "") }"
+                            >
+                                <svg class="ui-icon action-item-icon" aria-hidden="true">
+                                    <use href="#icon-message"></use>
+                                </svg>
+                                <span>Custom SMS</span>
+                            </button>
+
+                            <button
+                                type="button"
                                 class="action-item is-danger"
                                 data-action="delete"
                                 data-id="${escapeHtml(
@@ -3212,6 +3229,16 @@ if (resultsBody) {
 
                 }
 
+                if (action === "custom-sms") {
+                    const record = findRecordById(id);
+                    if (!record) {
+                        Notification.error("Unable to load this case.");
+                        return;
+                    }
+                    openSmsSendModal(record, "custom");
+                    return;
+                }
+
                 if (action === "received") {
                     const data = await sendRecordRequest(
                         `/api/records/${encodeURIComponent(id)}/received`,
@@ -3412,6 +3439,8 @@ let activeSmsRecordId =
 
 let activeSmsSendRecordId = null;
 let smsSendInFlight = false;
+let smsSendMode = "custom";
+let activeCustomSmsRecord = null;
 
 let smsCancelBtn =
     document.getElementById("smsCancelBtn");
@@ -3537,23 +3566,48 @@ function renderSmsDetailsModal() {
 
 renderSmsDetailsModal();
 
-function openSmsSendModal(record) {
+function customSmsPreviewMessage(message, record) {
+    return String(message || "")
+        .replace(/\{\{\s*name\s*\}\}/gi, record?.name || "customer")
+        .replace(/\{\{\s*phone\s*\}\}/gi, record?.phone_number || "")
+        .replace(/\{\{\s*category\s*\}\}/gi, record?.category || "");
+}
+
+function formatCustomSmsDate(value) {
+    const dateText = String(value || "").trim().split("T")[0];
+    return dateText || "-";
+}
+
+function updateCustomSmsComposer() {
+    const message = smsSendMessage?.value || "";
+    if (smsCharCount) smsCharCount.textContent = `${message.length} / 160 characters`;
+    const preview = document.getElementById("smsPreview");
+    if (preview) preview.textContent = activeCustomSmsRecord ? (customSmsPreviewMessage(message, activeCustomSmsRecord) || "Preview will appear here.") : "Preview will appear here.";
+}
+
+function openSmsSendModal(record, mode = "custom") {
     if (!smsSendModal || !smsSendForm || !record) {
         return;
     }
 
     const status = String(record.sms_status || "").trim().toLowerCase();
-    if (isSmsSentValue(record.sms_sent) || status === "sent" || status === "sending") {
+    if (mode !== "custom" && (isSmsSentValue(record.sms_sent) || status === "sent" || status === "sending")) {
         Notification.info(status === "sending" ? "An SMS is already processing." : "This case already has an SMS sent.");
         return;
     }
 
     activeSmsSendRecordId = record.id;
+    smsSendMode = mode;
+    activeCustomSmsRecord = record;
     smsSendPhone.value = record.phone_number || "";
-    smsSendMessage.value = `Hello ${record.name || "customer"}, your case is ready. Please visit the office. Thank you.`;
-    if (smsCharCount) {
-        smsCharCount.textContent = `${smsSendMessage.value.length} / 160 characters`;
+    smsSendMessage.value = mode === "custom" ? "Hello {{name}}, " : `Hello ${record.name || "customer"}, your case is ready. Please visit the office. Thank you.`;
+    if (customSmsContext) {
+        customSmsContext.hidden = mode !== "custom";
+        customSmsContext.innerHTML = mode === "custom"
+            ? `<span><strong>Client:</strong> ${escapeHtml(record.name || "-")}</span><span><strong>Category:</strong> ${escapeHtml(record.category || "-")}</span><span><strong>Case:</strong> #${escapeHtml(record.id || "-")}</span><span><strong>Registrar:</strong> ${escapeHtml(record.registrar || "-")}</span><span><strong>Date of Birth:</strong> ${escapeHtml(formatCustomSmsDate(record.date_of_birth))}</span>`
+            : "";
     }
+    if (smsCharCount) smsCharCount.textContent = `${smsSendMessage.value.length} / 160 characters`;
     smsSendModal.style.display = "flex";
     smsSendMessage.focus();
 }
@@ -3563,6 +3617,31 @@ function closeSmsSendModal() {
         smsSendModal.style.display = "none";
     }
 }
+
+async function loadCustomSmsHistory() {
+    if (!customSmsHistoryList) return;
+    customSmsHistoryList.textContent = "Loading...";
+    try {
+        const response = await fetch("/api/records/custom-sms/history", { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.message || "Unable to load SMS history.");
+        const messages = Array.isArray(data.messages) ? data.messages : [];
+        customSmsHistoryList.innerHTML = messages.length
+            ? messages.map(item => `<article style="display:grid; gap:5px; padding:12px 14px; border:1px solid var(--app-border); border-radius:10px; background:var(--app-input-bg);"><div style="display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap;"><strong>${escapeHtml(item.client_name || "-")}</strong><strong>${escapeHtml(item.status || "PENDING")}</strong></div><div style="font-size:12px; color:var(--app-muted);">${escapeHtml(item.phone_number || "-")} · Case #${escapeHtml(item.record_id || "-")} · ${escapeHtml(item.sender_name || "-")} · ${escapeHtml(item.created_at ? new Date(item.created_at).toLocaleString() : "-")}</div><div style="white-space:pre-wrap; overflow-wrap:anywhere;">${escapeHtml(item.message || "-")}</div>${item.error_message ? `<div style="color:#dc2626; font-size:12px;">${escapeHtml(item.error_message)}</div>` : ""}</article>`).join("")
+            : "<p style=\"color:var(--app-muted);\">No custom SMS messages have been sent.</p>";
+    } catch (error) {
+        customSmsHistoryList.textContent = error.message || "Unable to load SMS history.";
+    }
+}
+
+customSmsHistoryButton?.addEventListener("click", () => {
+    customSmsHistoryModal.style.display = "flex";
+    loadCustomSmsHistory();
+});
+customSmsHistoryClose?.addEventListener("click", () => { customSmsHistoryModal.style.display = "none"; });
+customSmsHistoryModal?.addEventListener("click", event => {
+    if (event.target === customSmsHistoryModal) customSmsHistoryModal.style.display = "none";
+});
 
 function updateLocalSmsRecord(record) {
     if (!record) {
@@ -3617,9 +3696,21 @@ async function pollSmsStatus(recordId) {
 
 if (smsCharCount && smsSendMessage) {
     smsSendMessage.addEventListener("input", () => {
-        smsCharCount.textContent = `${smsSendMessage.value.length} / 160 characters`;
+        updateCustomSmsComposer();
     });
 }
+
+document.querySelectorAll(".custom-sms-placeholder").forEach(button => {
+    button.addEventListener("click", () => {
+        if (!smsSendMessage) return;
+        const placeholder = button.dataset.placeholder || "";
+        const start = smsSendMessage.selectionStart ?? smsSendMessage.value.length;
+        const end = smsSendMessage.selectionEnd ?? start;
+        smsSendMessage.setRangeText(placeholder, start, end, "end");
+        updateCustomSmsComposer();
+        smsSendMessage.focus();
+    });
+});
 
 smsSendCancelButton?.addEventListener("click", closeSmsSendModal);
 smsSendFormCancelButton?.addEventListener("click", closeSmsSendModal);
@@ -3650,6 +3741,32 @@ smsSendForm?.addEventListener("submit", async event => {
     smsSendButton.disabled = true;
     smsSendButton.textContent = "Sending SMS...";
     smsSendFormCancelButton.disabled = true;
+
+    if (smsSendMode === "custom") {
+        try {
+            const response = await fetch(`/api/records/${encodeURIComponent(recordId)}/custom-sms`, {
+                method: "POST",
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                    "Content-Type": "application/json",
+                    "Idempotency-Key": window.crypto?.randomUUID?.() || `${Date.now()}-${recordId}`
+                },
+                body: JSON.stringify({ message })
+            });
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok || data.status === "FAILED" || data.status === "ERROR") throw new Error(data.message || "Unable to send custom SMS.");
+            Notification.success(data.status === "SENDING" ? "Custom SMS accepted and is processing." : "Custom SMS sent successfully.");
+            smsSendModal.style.display = "none";
+        } catch (error) {
+            Notification.error(error.message || "Unable to send custom SMS. Your message is still available to retry.");
+        } finally {
+            smsSendInFlight = false;
+            smsSendButton.disabled = false;
+            smsSendButton.textContent = "Send SMS";
+            smsSendFormCancelButton.disabled = false;
+        }
+        return;
+    }
 
     const currentRecord = findRecordById(recordId);
     if (currentRecord) {

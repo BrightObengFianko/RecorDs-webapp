@@ -1,5 +1,6 @@
 const pool = require("../config/database");
 const jwt = require("jsonwebtoken");
+const { randomUUID } = require("crypto");
 const { getJwtSecret } = require("../utils/authSecurity");
 
 const DASHBOARD_REGISTRARS = [
@@ -71,7 +72,7 @@ function canMutateRecords(user) {
 }
 
 function canCreateRecords(user) {
-    return ["admin", "office_admin", "system_super_admin", "staff", "branch_staff"].includes(
+    return ["admin", "office_admin", "system_super_admin", "staff", "office_staff", "branch_staff"].includes(
         normalizeRole(user?.role)
     );
 }
@@ -4158,6 +4159,115 @@ const sendSms = async (req, res) => {
     }
 };
 
+const sendCustomSms = async (req, res) => {
+    try {
+        if (!canCreateRecords(req.user)) {
+            return res.status(403).json({ success: false, message: "You do not have permission to send custom SMS." });
+        }
+
+        const messageInput = String(req.body?.message || "").trim();
+        if (!messageInput) return res.status(400).json({ success: false, message: "Message is required." });
+        if (messageInput.length > 160) return res.status(400).json({ success: false, message: "Message must not exceed 160 characters." });
+
+        const recordResult = await pool.query(
+            `SELECT id, name, category, date_of_birth, date_of_death, phone_number,
+                    registrar, registration_date, status, notes, branch_id, office_id
+             FROM records
+             WHERE id = $1 AND ($2::int IS NULL OR office_id = $2)
+             LIMIT 1`,
+            [req.params.id, isSystemSuperAdmin(req.user) ? null : req.user.office_id]
+        );
+        const record = recordResult.rows[0];
+        if (!record) return res.status(404).json({ success: false, message: "Record not found." });
+        if (!assertBranchAccess(req.user, record)) return res.status(403).json({ success: false, message: "You do not have permission to send SMS for this record." });
+
+        const phoneNumber = formatPhoneNumber(record.phone_number);
+        if (!isValidPhoneNumber(phoneNumber)) return res.status(400).json({ success: false, message: "The record does not contain a valid phone number." });
+
+        const resolvedMessage = messageInput
+            .replace(/\{\{\s*name\s*\}\}/gi, String(record.name || "customer"))
+            .replace(/\{\{\s*phone\s*\}\}/gi, phoneNumber)
+            .replace(/\{\{\s*category\s*\}\}/gi, String(record.category || ""));
+        const idempotencyKey = String(req.get("Idempotency-Key") || req.body?.idempotency_key || randomUUID()).slice(0, 120);
+
+        const existing = await pool.query(
+            `SELECT id, record_id, client_name, phone_number, message, status, error_message, sent_at, created_at
+             FROM custom_sms_messages WHERE idempotency_key = $1 LIMIT 1`,
+            [idempotencyKey]
+        );
+        if (existing.rows[0]) return res.status(200).json({ success: true, status: existing.rows[0].status, message: "Custom SMS request already processed.", customSms: existing.rows[0] });
+
+        const inserted = await pool.query(
+            `INSERT INTO custom_sms_messages
+                (record_id, office_id, sender_user_id, client_name, phone_number, category, message, idempotency_key)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+             RETURNING id, record_id, client_name, phone_number, message, status, sent_at, created_at`,
+            [record.id, record.office_id, req.user?.id || null, record.name || "", phoneNumber, record.category || null, resolvedMessage, idempotencyKey]
+        );
+        const customSms = inserted.rows[0];
+
+        try {
+            const workflowResult = await sendToN8N({
+                event_type: "CUSTOM_SMS",
+                custom_sms_id: customSms.id,
+                record_id: record.id,
+                category: record.category,
+                name: record.name,
+                dateOfBirth: record.date_of_birth,
+                dateOfDeath: record.date_of_death,
+                phoneNumber,
+                phone_number: phoneNumber,
+                recipients: [phoneNumber],
+                registrar: record.registrar,
+                registrationDate: record.registration_date,
+                caseStatus: record.status,
+                office_id: record.office_id,
+                message: resolvedMessage
+            }, record.office_id);
+            const result = normalizeSmsWorkflowResult(workflowResult);
+            const updated = await pool.query(
+                `UPDATE custom_sms_messages
+                 SET status = $1, provider_response = $2::jsonb, error_message = $3,
+                     sent_at = CASE WHEN $1 = 'SENT' THEN CURRENT_TIMESTAMP ELSE sent_at END,
+                     updated_at = CURRENT_TIMESTAMP
+                 WHERE id = $4
+                 RETURNING id, record_id, client_name, phone_number, message, status, error_message, sent_at, created_at`,
+                [result.status === "SENT" ? "SENT" : result.status === "ERROR" ? "FAILED" : "PENDING", JSON.stringify(result.rawResponse || {}), result.error || null, customSms.id]
+            );
+            await recordActivity({ request: req, userId: req.user?.id, name: req.user?.name, email: req.user?.email, role: req.user?.role, activityType: ACTIVITY_TYPES.SMS_ACTIVITY, recordId: record.id, branchId: record.branch_id, branchName: req.user?.branch, success: result.status === "SENT", details: `Custom SMS status: ${result.status}.` });
+            return res.status(result.status === "ERROR" ? 502 : result.status === "SENDING" ? 202 : 200).json({ success: result.status !== "ERROR", status: result.status, message: result.error || (result.status === "SENT" ? "Custom SMS sent successfully." : "Custom SMS request accepted and is processing."), customSms: updated.rows[0] });
+        } catch (error) {
+            await pool.query("UPDATE custom_sms_messages SET status = 'FAILED', error_message = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2", [error.message, customSms.id]);
+            return res.status(502).json({ success: false, status: "FAILED", message: error.message || "Unable to send custom SMS." });
+        }
+    } catch (error) {
+        console.error("SEND CUSTOM SMS ERROR:", error.message);
+        return res.status(500).json({ success: false, message: "Unable to send custom SMS." });
+    }
+};
+
+const getCustomSmsHistory = async (req, res) => {
+    try {
+        const values = [];
+        const officeFilter = isSystemSuperAdmin(req.user) ? "" : "WHERE c.office_id = $1";
+        if (!isSystemSuperAdmin(req.user)) values.push(req.user.office_id || null);
+        const result = await pool.query(
+            `SELECT c.id, c.record_id, c.office_id, c.client_name, c.phone_number, c.category,
+                    c.message, c.status, c.error_message, c.sent_at, c.created_at,
+                    u.name AS sender_name
+             FROM custom_sms_messages c
+             LEFT JOIN users u ON u.id = c.sender_user_id
+             ${officeFilter}
+             ORDER BY c.created_at DESC LIMIT 100`,
+            values
+        );
+        return res.json({ success: true, messages: result.rows });
+    } catch (error) {
+        console.error("GET CUSTOM SMS HISTORY ERROR:", error.message);
+        return res.status(500).json({ success: false, message: "Unable to load custom SMS history." });
+    }
+};
+
 module.exports = {
     createRecord,
     getRecords,
@@ -4176,6 +4286,8 @@ module.exports = {
     approveProcessingRecord,
     deleteRecord,
     sendSms,
+    sendCustomSms,
+    getCustomSmsHistory,
     getCaseReceivedSmsNotifications,
     retryCaseReceivedSms
 };

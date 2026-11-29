@@ -616,6 +616,10 @@
                                 </svg>
                                 <span>Export</span>
                             </button>
+                            <button type="button" class="export-button" id="customSmsHistoryButton" title="Custom SMS history">
+                                <svg class="ui-icon button-icon" aria-hidden="true"><use href="#icon-message"></use></svg>
+                                <span>SMS History</span>
+                            </button>
                             </div>
                         </div>
 
@@ -705,15 +709,24 @@
             </div>
 
             <form id="smsForm" style="display: flex; flex-direction: column; gap: 16px;">
-                <div>
-                    <label for="smsSendPhone" style="display: block; font-size: 14px; font-weight: 600; margin-bottom: 8px; color: var(--app-text);">Phone Number</label>
-                    <input type="tel" id="smsSendPhone" name="phone" placeholder="Enter phone number" readonly style="width: 100%; padding: 10px 12px; border: 1px solid var(--app-border); border-radius: 8px; font-size: 14px; background: var(--app-input-bg); color: var(--app-text);">
+                <div class="custom-sms-recipient-grid">
+                    <div class="custom-sms-recipient-item">
+                        <label for="smsSendPhone">Phone Number</label>
+                        <input type="tel" id="smsSendPhone" name="phone" placeholder="Enter phone number" readonly>
+                    </div>
+                    <div id="customSmsContext" class="custom-sms-recipient-context"></div>
                 </div>
 
                 <div>
                     <label for="smsMessage" style="display: block; font-size: 14px; font-weight: 600; margin-bottom: 8px; color: var(--app-text);">Message</label>
-                    <textarea id="smsMessage" name="message" placeholder="Enter your message..." required style="width: 100%; padding: 10px 12px; border: 1px solid var(--app-border); border-radius: 8px; font-size: 14px; background: var(--app-input-bg); color: var(--app-text); resize: vertical; min-height: 100px; font-family: inherit;"></textarea>
+                    <textarea id="smsMessage" name="message" maxlength="160" placeholder="Enter your message..." required style="width: 100%; padding: 10px 12px; border: 1px solid var(--app-border); border-radius: 8px; font-size: 14px; background: var(--app-input-bg); color: var(--app-text); resize: vertical; min-height: 100px; font-family: inherit;"></textarea>
+                    <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;">
+                        <button type="button" class="outline-button custom-sms-placeholder" data-placeholder="{{name}}">Insert name</button>
+                        <button type="button" class="outline-button custom-sms-placeholder" data-placeholder="{{phone}}">Insert phone</button>
+                        <button type="button" class="outline-button custom-sms-placeholder" data-placeholder="{{category}}">Insert category</button>
+                    </div>
                     <small id="smsCharCount" style="display: block; margin-top: 6px; color: var(--app-muted); font-size: 12px;">0 / 160 characters</small>
+                    <div id="smsPreview" style="padding:10px 12px; border:1px solid var(--app-border); border-radius:8px; color:var(--app-muted); font-size:13px; white-space:pre-wrap; overflow-wrap:anywhere;">Preview will appear here.</div>
                 </div>
 
                 <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 8px;">
@@ -721,6 +734,16 @@
                     <button type="submit" class="submit-button" id="smsSendBtn" style="padding: 10px 20px; background: var(--accent); color: white; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; transition: 0.2s;">Send SMS</button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <div id="customSmsHistoryModal" class="modal-overlay" style="display: none;">
+        <div class="modal-content" style="width: 94%; max-width: 900px; max-height: 82vh; overflow: auto; background: var(--app-surface); border-radius: 12px; box-shadow: var(--app-shadow-soft); padding: 24px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:18px;">
+                <div><h2 style="margin:0; color:var(--app-text);">Custom SMS History</h2><p style="margin:6px 0 0; color:var(--app-muted);">Messages sent from your authorized office records.</p></div>
+                <button type="button" id="customSmsHistoryClose" aria-label="Close custom SMS history" style="background:none; border:0; font-size:24px; cursor:pointer; color:var(--app-muted);">&times;</button>
+            </div>
+            <div id="customSmsHistoryList" style="display:grid; gap:10px; color:var(--app-text);">Loading...</div>
         </div>
     </div>
 

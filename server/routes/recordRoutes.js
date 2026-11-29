@@ -20,6 +20,8 @@ const {
     approveProcessingRecord,
     deleteRecord,
     sendSms,
+    sendCustomSms,
+    getCustomSmsHistory,
     getCaseReceivedSmsNotifications,
     retryCaseReceivedSms
 } = require("../controllers/recordController");
@@ -99,6 +101,12 @@ router.get(
 router.get(
     "/sms-status",
     getSmsStatus
+);
+
+router.get(
+    "/custom-sms/history",
+    requireRole("admin", "office_admin", "system_super_admin", "staff", "office_staff", "branch_staff"),
+    getCustomSmsHistory
 );
 
 router.get(
@@ -259,6 +267,12 @@ router.post(
         "branch_staff"
     ),
     sendSms
+);
+
+router.post(
+    "/:id/custom-sms",
+    requireRole("admin", "office_admin", "system_super_admin", "staff", "office_staff", "branch_staff"),
+    sendCustomSms
 );
 
 
