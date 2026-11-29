@@ -24,9 +24,11 @@ const sendToN8N = async (data, officeId, webhookOverride = null) => {
     const config = await getOfficeSmsConfig(officeId);
     const overrideConfigured = Boolean(webhookOverride);
 
-    // New offices send through their own encrypted Arkesel configuration.
-    // The n8n path below remains available for existing legacy deployments.
-    if (!overrideConfigured && config.provider === "ARKESEL") {
+    // Custom SMS uses the office's encrypted Arkesel credentials directly when
+    // available. The legacy n8n workflow is READY-specific and cannot safely
+    // process custom messages without a separate workflow branch.
+    const isCustomSms = String(data?.event_type || "").toUpperCase() === "CUSTOM_SMS";
+    if (!overrideConfigured && (config.provider === "ARKESEL" || (isCustomSms && config.apiKey && config.senderId))) {
         const message = data.message || `Hello ${data.name || "customer"}, your case is ready. Please visit the office. Thank you.`;
         return sendOfficeSms({
             officeId,

@@ -4211,6 +4211,7 @@ const sendCustomSms = async (req, res) => {
                 event_type: "CUSTOM_SMS",
                 custom_sms_id: customSms.id,
                 record_id: record.id,
+                recordId: record.id,
                 category: record.category,
                 name: record.name,
                 dateOfBirth: record.date_of_birth,
