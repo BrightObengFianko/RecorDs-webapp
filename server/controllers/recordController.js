@@ -4227,8 +4227,8 @@ const sendCustomSms = async (req, res) => {
             const result = normalizeSmsWorkflowResult(workflowResult);
             const updated = await pool.query(
                 `UPDATE custom_sms_messages
-                 SET status = $1, provider_response = $2::jsonb, error_message = $3,
-                     sent_at = CASE WHEN $1 = 'SENT' THEN CURRENT_TIMESTAMP ELSE sent_at END,
+                 SET status = $1::varchar, provider_response = $2::jsonb, error_message = $3,
+                     sent_at = CASE WHEN $1::varchar = 'SENT' THEN CURRENT_TIMESTAMP ELSE sent_at END,
                      updated_at = CURRENT_TIMESTAMP
                  WHERE id = $4
                  RETURNING id, record_id, client_name, phone_number, message, status, error_message, sent_at, created_at`,
