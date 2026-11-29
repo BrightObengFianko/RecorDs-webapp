@@ -252,6 +252,8 @@ body.settings-page::before {
 }
 
 .office-sms-settings-panel .office-case-sms-toggle {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
     margin-top: 18px;
     padding: 14px 16px;
     border: 1px solid var(--border);
@@ -277,6 +279,7 @@ body.settings-page::before {
 
 .office-sms-settings-panel.office-sms-restricted .office-case-sms-toggle .toggle-copy {
     min-width: 0;
+    width: 100%;
     flex-direction: column;
     align-items: flex-start;
     gap: 4px;
