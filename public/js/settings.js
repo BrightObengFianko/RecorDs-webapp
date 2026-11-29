@@ -628,20 +628,28 @@ function renderSettings() {
     const canManageCaseReceivedSms = isSystemSuperAdmin || (["admin", "office_admin", "staff", "office_staff", "branch_staff"].includes(normalizedRole) && Boolean(currentUserOfficeId || readStoredUser()?.office_id));
     const restrictedOfficeSms = canManageCaseReceivedSms && !isSystemSuperAdmin;
     officeSmsSettingsSection?.classList.toggle("office-sms-restricted", restrictedOfficeSms);
-    if (officeSmsSettingsTitle) officeSmsSettingsTitle.textContent = restrictedOfficeSms ? "Case Recorded SMS" : "Office SMS Settings";
+    if (officeSmsSettingsTitle) officeSmsSettingsTitle.textContent = restrictedOfficeSms ? "SMS Notifications" : "Office SMS Settings";
     if (officeSmsSettingsDescription) officeSmsSettingsDescription.textContent = restrictedOfficeSms
-        ? "Automatically notify customers when a new case is recorded."
+        ? ""
         : "Connect this office's Arkesel account. Credentials are encrypted and never displayed.";
     if (officeSmsSettingsStatus) officeSmsSettingsStatus.hidden = restrictedOfficeSms;
     if (officeSmsOfficeSelector) {
         officeSmsOfficeSelector.hidden = !isSystemSuperAdmin;
+        officeSmsOfficeSelector.setAttribute("aria-hidden", String(!isSystemSuperAdmin));
     }
     if (officeSmsSettingsSection) {
         officeSmsSettingsSection.hidden = !canManageCaseReceivedSms;
         officeSmsSettingsSection.setAttribute("aria-hidden", String(!canManageCaseReceivedSms));
     }
-    if (officeSmsCredentials) officeSmsCredentials.hidden = !canManageOfficeSms;
-    if (officeSmsAdminActions) officeSmsAdminActions.hidden = !canManageOfficeSms;
+    if (officeSmsCredentials) {
+        officeSmsCredentials.hidden = !canManageOfficeSms;
+        officeSmsCredentials.setAttribute("aria-hidden", String(!canManageOfficeSms));
+    }
+    if (officeSmsSettingsStatus) officeSmsSettingsStatus.setAttribute("aria-hidden", String(restrictedOfficeSms));
+    if (officeSmsAdminActions) {
+        officeSmsAdminActions.hidden = !canManageOfficeSms;
+        officeSmsAdminActions.setAttribute("aria-hidden", String(!canManageOfficeSms));
+    }
 }
 
 async function loadOfficeSmsSettings() {

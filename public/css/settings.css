@@ -34,6 +34,11 @@
     box-sizing: border-box;
 }
 
+/* Keep role-controlled settings from being reopened by component display rules. */
+body.settings-page [hidden] {
+    display: none !important;
+}
+
 html {
     min-height: 100%;
     background: var(--bg);
@@ -272,6 +277,14 @@ body.settings-page::before {
 
 .office-sms-settings-panel.office-sms-restricted .office-case-sms-toggle .toggle-copy {
     min-width: 0;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+}
+
+.office-sms-settings-panel.office-sms-restricted .panel-head .section-icon,
+.office-sms-settings-panel.office-sms-restricted #officeSmsSettingsDescription {
+    display: none;
 }
 
 .office-sms-settings-panel.office-sms-restricted .office-case-sms-toggle strong {
