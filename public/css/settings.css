@@ -270,6 +270,19 @@ body.settings-page::before {
     column-gap: 8px;
 }
 
+.office-sms-settings-panel.office-sms-restricted .office-case-sms-toggle .toggle-copy {
+    min-width: 0;
+}
+
+.office-sms-settings-panel.office-sms-restricted .office-case-sms-toggle strong {
+    font-weight: 500;
+}
+
+.office-sms-settings-panel.office-sms-restricted .office-case-sms-toggle .toggle-copy > span {
+    color: var(--muted);
+    font-weight: 400;
+}
+
 @media (max-width: 700px) {
     .office-sms-settings-panel .settings-form-grid {
         grid-template-columns: 1fr;

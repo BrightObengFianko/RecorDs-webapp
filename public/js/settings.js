@@ -94,6 +94,8 @@ const sessionsSummary = document.getElementById("sessionsSummary");
 const logoutAllDevicesButton = document.getElementById("logoutAllDevicesButton");
 const activeDevicesSection = document.getElementById("sessions");
 const officeSmsSettingsSection = document.getElementById("officeSmsSettingsSection");
+const officeSmsSettingsTitle = document.getElementById("officeSmsSettingsTitle");
+const officeSmsSettingsDescription = document.getElementById("officeSmsSettingsDescription");
 const officeSmsOfficeSelector = document.getElementById("officeSmsOfficeSelector");
 const officeSmsOfficeSelect = document.getElementById("officeSmsOfficeSelect");
 const officeSmsApiKeyInput = document.getElementById("officeSmsApiKey");
@@ -112,6 +114,7 @@ let currentUserRole = "";
 let currentUserId = "";
 let currentUserEmail = "";
 let currentUserOfficeId = "";
+let caseReceivedSmsSaving = false;
 let state = null;
 
 function escapeHtml(value) {
@@ -623,6 +626,13 @@ function renderSettings() {
     const isSystemSuperAdmin = normalizedRole === "system_super_admin";
     const canManageOfficeSms = isSystemSuperAdmin;
     const canManageCaseReceivedSms = isSystemSuperAdmin || (["admin", "office_admin", "staff", "office_staff", "branch_staff"].includes(normalizedRole) && Boolean(currentUserOfficeId || readStoredUser()?.office_id));
+    const restrictedOfficeSms = canManageCaseReceivedSms && !isSystemSuperAdmin;
+    officeSmsSettingsSection?.classList.toggle("office-sms-restricted", restrictedOfficeSms);
+    if (officeSmsSettingsTitle) officeSmsSettingsTitle.textContent = restrictedOfficeSms ? "Case Recorded SMS" : "Office SMS Settings";
+    if (officeSmsSettingsDescription) officeSmsSettingsDescription.textContent = restrictedOfficeSms
+        ? "Automatically notify customers when a new case is recorded."
+        : "Connect this office's Arkesel account. Credentials are encrypted and never displayed.";
+    if (officeSmsSettingsStatus) officeSmsSettingsStatus.hidden = restrictedOfficeSms;
     if (officeSmsOfficeSelector) {
         officeSmsOfficeSelector.hidden = !isSystemSuperAdmin;
     }
@@ -1189,12 +1199,18 @@ function bindEvents() {
     });
     caseReceivedSmsEnabled?.addEventListener("change", async () => {
         const normalizedRole = String(currentUserRole || "").trim().toLowerCase().replace(/[\s-]+/g, "_");
-        if (["staff", "office_staff", "branch_staff"].includes(normalizedRole)) {
+        if (["admin", "office_admin", "staff", "office_staff", "branch_staff"].includes(normalizedRole) && !caseReceivedSmsSaving) {
+            const previousValue = !caseReceivedSmsEnabled.checked;
+            caseReceivedSmsSaving = true;
+            caseReceivedSmsEnabled.disabled = true;
             try {
                 await saveCaseReceivedSmsToggle();
             } catch (error) {
-                caseReceivedSmsEnabled.checked = !caseReceivedSmsEnabled.checked;
+                caseReceivedSmsEnabled.checked = previousValue;
                 showToast(error.message || "Unable to update the case recorded SMS setting.");
+            } finally {
+                caseReceivedSmsSaving = false;
+                caseReceivedSmsEnabled.disabled = false;
             }
         }
     });
